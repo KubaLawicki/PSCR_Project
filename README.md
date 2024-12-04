@@ -1,92 +1,143 @@
-# PUC Lab
+PUC - Programowalne Układy Cyfrowe
+======
+
+SoC System FPGA Project
+
+Workspace
+---------
+    1. linux - linux image for SD card
+    2. fpga  - fpga project
+        - README.md       - this read me file in MarkDown format
+        - doc             - documentation directory
+        - src             - RTL source files with RDL
+        - sim             - unit tests in SystemVerilog using SVUnit framework included
+        - common          - AXI4-Lite interface files
+        - vivado          - Required files to create Vivado project
+
+Create SSH key
+-----
+
+[Click here for more informations!](doc/SSH_KEY.md)
+
+Clone repository:
+-----
+
+    git clone git@git.pg.edu.pl:p11268/puc-lab.git
 
 
+Build FGPA image:
+-----
 
-## Getting started
+Change current location to repository directory:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+    cd puc-lab/fpga
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Generate RDL source files:
 
-## Add your files
+    peakrdl regblock ./src/registers.rdl -o ./src/rdl/ --cpuif axi4-lite-flat
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+Change current location to vivado directory:
 
-```
-cd existing_repo
-git remote add origin https://git.pg.edu.pl/ksme/puc-lab.git
-git branch -M main
-git push -uf origin main
-```
+    cd vivado
 
-## Integrate with your tools
+Create work directory:
 
-- [ ] [Set up project integrations](https://git.pg.edu.pl/ksme/puc-lab/-/settings/integrations)
+    mkdir work
 
-## Collaborate with your team
+Change current location to work directory:
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+    cd work
 
-## Test and Deploy
+Create vivado project and build fpga image:
 
-Use the built-in continuous integration in GitLab.
+    vivado -mode tcl -source ../vivado.tcl
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Open project in Vivado GUI:
 
-***
+    vivado soc_system.xpr &
 
-# Editing this README
+Add integrated logic analyzer (ChipScope):
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+[Click here for more informations!](TBD...(HTML))
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Program FPGA Board by JTAG:
 
-## Name
-Choose a self-explaining name for your project.
+[Click here for more informations!](TBD...(HTML))
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Simulation UPL
+-----
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Change current location to sim and unit test directory:
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+    cd sim/upl_unit_test
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Run simulation in GUI mode:
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+    vsim -do run.do
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Run simulation in console mode:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+    vsim -c -do run.do
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+AXI register  access
+-----
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+See to Zynq 7000 SoC Technical Reference Manual to 'System Addresses' in chapter 4.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+[Click here for more informations!](https://docs.amd.com/r/en-US/ug585-zynq-7000-SoC-TRM/System-Addresses) 
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Open Serial Console (bitrate 115200, no-parity, stop-bit 1):
 
-## License
-For open source projects, say how it is licensed.
+    user:root | pass:root
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Read SYSTEM_ID register:
+
+    sudo devmem 0x40000000
+
+Write to LEDS register:
+
+    sudo devmem 0x40000004 8 0x0f
+
+Build Linux image:
+-----
+
+Configure Petalinux tools:
+
+    source /eda/petalinux-v2022.1/settings.sh
+
+Create Petalinux project "puc-lab-linux":
+
+    cd linux
+    petalinux-create -t project -s /eda/petalinux_bsp/Zybo-Z7-20-Petalinux-2022-1.bsp -n puc-lab-linux
+
+Configure created project:
+
+    umask a+rx u+rwx ./puc-lab-linux
+    cd puc-lab-linux
+    petalinux-config
+
+Modify following settings:
+    
+    YOCTO  setting ->
+                         Enbale  sstate cache  internet feeds. (Don't select this option )
+    Linux Components Selection  ---> 
+        u-boot (remote)  ---> 
+                         ext-local-src (Select that option)
+    Save+Exit
+    
+Compile Petalinux project:
+
+    petalinux-build
+
+Create BOOT.BIN file - !!! IMPORTANT !!! make sure that FPGA image soc_system.bin is ready!:
+
+    petalinux-package --boot --fsbl ./images/linux/zynq_fsbl.elf --fpga  ../../fpga/vivado/work/soc_system.bit --u-boot --force
+
+Create SD card WIC image:
+
+    petalinux-package --wic --bootfiles "BOOT.BIN image.ub system.dtb boot.scr" --rootfs-file ./images/linux/rootfs.tar.gz
+
+Size of WIC image is over 6GB, ZIP created WIC image to minimize coping time, copy it to local machine, extract and program it to SD card.
+
+    cd images/linux/
+    zip petalinux-sdimage.wic.zip petalinux-sdimage.wic
