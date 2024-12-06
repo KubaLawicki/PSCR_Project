@@ -13,14 +13,14 @@ addrmap registers {
             sw   = r;
             hw   = na;
             fieldwidth = 16;
-            desc = "LSB of SYSTEM_ID";
+            desc = "Two least significant bytes of SYSTEM_ID";
         } FIRST[15:0] = 0x1234;
 
         field {
             sw   = r;
             hw   = na;
             fieldwidth = 16;
-            desc = "MSB of SYSTEM_ID";
+            desc = "Two most significant bytes of SYSTEM_ID";
         } SECOND[31:16] = 0xABCD;
     } SYSTEM_ID @ 0x0;
 
@@ -36,13 +36,24 @@ addrmap registers {
     } LEDS @ 0x4;
 
     reg {
-        name = "HEART_BEAT";
+        name = "PMOD_DISTANCE";
 
         field {
             hw   = w;
             sw   = r;
             fieldwidth = 8;
-            desc = "These bits indicates clock running";
-        } COUNTER[7:0] = 0x00;
-    } HEART_BEAT @ 0x8;
+            desc = "Information fed by ultrasonic distance sensor";
+        } DISTANCE[7:0] = 0x00;
+    } PMOD_DISTANCE @ 0x8;
+
+    reg {
+        name = "PMOD_ENABLE";
+
+        field {
+            hw   = r;
+            sw   = rw;
+            fieldwidth = 1;
+            desc = "PMOD enable";
+        } ENABLE[0:0] = 0;
+    } PMOD_ENABLE @ 0x0C;
 };

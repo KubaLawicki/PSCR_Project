@@ -1,7 +1,9 @@
 import registers_pkg::*;
 
 module soc_system (
-    output logic [ 3:0] led
+    input  logic        pw_i,
+    output logic        rx_o,
+    output logic [ 3:0] led_o
 );
 
 logic core_clk;
@@ -39,6 +41,19 @@ logic [11:0] s_axil_arid;
 registers_pkg::registers__in_t  hwif_in;
 registers_pkg::registers__out_t hwif_out;
 
+upl upl_u (
+    .clk        (core_clk),
+    .reset_n    (core_reset_n),
+
+    .hwif_in    (hwif_in),
+    .hwif_out   (hwif_out),
+
+    .pw_i       (pw_i), // pulse width (PW) input from sensor
+    .rx_o       (rx_o), // PMOD enable
+
+    .led        (led_o)
+);
+
 registers registers_u (
     .clk                (core_clk),
     .rst                (~core_reset_n),
@@ -65,16 +80,6 @@ registers registers_u (
 
     .hwif_in            (hwif_in),
     .hwif_out           (hwif_out)
-);
-
-upl upl_u (
-    .clk                (core_clk),
-    .reset_n            (core_reset_n),
-
-    .hwif_in            (hwif_in),
-    .hwif_out           (hwif_out),
-
-    .led                (led)
 );
 
 processing_system7_0 processing_system_u (
