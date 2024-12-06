@@ -62,7 +62,7 @@ Add integrated logic analyzer (ChipScope):
 
 Program FPGA Board by JTAG:
 
-[Click here for more informations!](TBD...(HTML))
+[Click here for more informations!](http://www.ue.eti.pg.gda.pl/fpgalab_new/index.php?id=programming-fpga-board-remotely-by-jtag&lang=pl)
 
 Simulation UPL
 -----
