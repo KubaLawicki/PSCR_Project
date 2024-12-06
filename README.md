@@ -5,24 +5,24 @@ SoC System FPGA Project
 
 Workspace
 ---------
-    1. linux - linux image for SD card
+    1. linux - workspace for linux image
     2. fpga  - fpga project
-        - README.md       - this read me file in MarkDown format
         - doc             - documentation directory
         - src             - RTL source files with RDL
         - sim             - unit tests in SystemVerilog using SVUnit framework included
         - common          - AXI4-Lite interface files
         - vivado          - Required files to create Vivado project
+    3. README.md - this read me file in MarkDown format
 
 Create SSH key
 -----
 
-[Click here for more informations!](doc/SSH_KEY.md)
+[Click here for more informations!](http://www.ue.eti.pg.gda.pl/fpgalab_new/index.php?id=generating-ssh-key&lang=pl)
 
 Clone repository:
 -----
 
-    git clone git@git.pg.edu.pl:p11268/puc-lab.git
+    git clone git@git.pg.edu.pl:ksme/puc-lab.git
 
 
 Build FGPA image:
