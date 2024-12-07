@@ -26,7 +26,7 @@ Tasks:
         a. Check SYSTEM_ID register.
         b. Enable PMOD by registers.
         c. Read different values of distance.
-        c. Show simulated waveform and explain observed transactions.
+        d. Show simulated waveform and explain observed transactions.
 
     2. Implement in FPGA using SystemVerilog language Ultrasonic Visualizator with:
         a. Using 4 LEDs, implement a full-resolution visualizer whose operation involves progressively faster blinking of an LED until it remains 
@@ -37,3 +37,8 @@ Tasks:
     NOTES:
         a. The results of the work should be presented in simulation and on hardware.
  
+Grades:
+-----
+    3 - 1a, 1b, 1c, 1d, 2a.
+    4 - 2b.
+    5 - 2c.
