@@ -14,14 +14,14 @@ addrmap registers {
             hw   = na;
             fieldwidth = 16;
             desc = "Two least significant bytes of SYSTEM_ID";
-        } FIRST[15:0] = 0x1234;
+        } FIRST[15:0] = 0x0018;
 
         field {
             sw   = r;
             hw   = na;
             fieldwidth = 16;
             desc = "Two most significant bytes of SYSTEM_ID";
-        } SECOND[31:16] = 0xABCD;
+        } SECOND[31:16] = 0xFF00;
     } SYSTEM_ID @ 0x0;
 
     reg {

@@ -50,6 +50,7 @@ module upl_unit_test;
     // ------- Registers initialization -------
     // ----------------------------------------
     registers_pkg::registers__out_t hwif_out;
+    registers_pkg::registers__in_t  hwif_in;
 
     logic                     s_axil_awready;
     logic                     s_axil_awvalid;
@@ -123,68 +124,40 @@ module upl_unit_test;
         .s_axil_rdata       (s_axil_rdata),
         .s_axil_rresp       (s_axil_rresp),
 
+        .hwif_in            (hwif_in),
         .hwif_out           (hwif_out)
     );
 
     // ----------------------------------------
     // ---------- DUT initialization ----------
     // ----------------------------------------
-    logic [ 15:0] spi_data;
-    logic         spi_data_valid;
-    logic         spi_busy;
-    logic [  3:0] led;
-    logic         spi_load_dac_n;
+    logic       pw;
+    logic       rx_en;
+    logic [3:0] led;
 
     upl dut (
-        .clk                (clk_50mhz),
-        .reset_n            (reset_n),
+        .clk        (clk_50mhz),
+        .reset_n    (reset_n),
 
-        .hwif_out           (hwif_out),
+        .hwif_in    (hwif_in),
+        .hwif_out   (hwif_out),
 
-        .spi_data           (spi_data),
-        .spi_data_valid     (spi_data_valid),
-        .spi_busy           (spi_busy),
+        .pw_i       (pw), // pulse width (PW) input from sensor
+        .rx_o       (rx_en), // PMOD enable
 
-        .spi_load_dac_n     (spi_load_dac_n),
-
-        .led                (led)
+        .led        (led)
     );
 
-    // ----------------------------------------
-    // -------------- SPI Master --------------
-    // ----------------------------------------
-    logic         spi_sclk;
-    logic         spi_cs_n;
-    logic         spi_dout;
-
-    spi_master spi_master_u(
-        .clk            (clk_50mhz),     // 50MHz
-        .reset_n        (reset_n),
-
-        // Data path
-        .data           (spi_data),
-        .data_valid     (spi_data_valid),
-        .busy           (spi_busy),
-
-        // SPI bus
-        .spi_sclk       (spi_sclk),
-        .spi_cs_n       (spi_cs_n),
-        .spi_dout       (spi_dout)
-    );
 
     // ----------------------------------------
-    // ------------ DAC SPI Model  ------------
+    // ------ Ultrasonic Sensor Model  --------
     // ----------------------------------------
-    logic [ 15:0] dac_dalue;
+    logic [7:0] distance_model;
 
-    dac_spi_slave_model dac_spi_slave_model_u (
-        .spi_sclk           (spi_sclk),
-        .spi_cs_n           (spi_cs_n),
-        .spi_din            (spi_dout),
-
-        .spi_load_dac_n     (spi_load_dac_n),
-
-        .dac_dalue          (dac_dalue)
+    ultrasonic_sensor_model model (
+        .pw_o       (pw), // pulse width (PW) input from sensor
+        .rx_i       (rx_en), // PMOD enable
+        .distance   (distance_model)
     );
 
     function void build();
@@ -266,65 +239,65 @@ module upl_unit_test;
         join
     `SVTEST_END
 
-    `SVTEST(write_data_to_dac)
-        request_t request;
-        axi4_lite_pkg::response_t expected_response = RESPONSE_OKAY;
+    // `SVTEST(write_data_to_dac)
+    //     request_t request;
+    //     axi4_lite_pkg::response_t expected_response = RESPONSE_OKAY;
 
-        logic [15:0] request_voltage_data;
+    //     logic [15:0] request_voltage_data;
 
-        // Zeros data
-        for (int i=0; i<TDATA_BYTES; i++) begin 
-        request.data[i] = 8'h00;
-        end
+    //     // Zeros data
+    //     for (int i=0; i<TDATA_BYTES; i++) begin 
+    //     request.data[i] = 8'h00;
+    //     end
 
-        request_voltage_data = $urandom;
+    //     request_voltage_data = $urandom;
 
-        request.data[0] = request_voltage_data[ 7:0];
-        request.data[1] = request_voltage_data[15:8];
+    //     request.data[0] = request_voltage_data[ 7:0];
+    //     request.data[1] = request_voltage_data[15:8];
 
-        // Write Voltage Data
-        request.address = 21'h0000_0008;
-        request.byte_enable = 4'b0011;
-        request.access = axi4_lite_pkg::DEFAULT_DATA_ACCESS;
+    //     // Write Voltage Data
+    //     request.address = 21'h0000_0008;
+    //     request.byte_enable = 4'b0011;
+    //     request.access = axi4_lite_pkg::DEFAULT_DATA_ACCESS;
 
-        axi4_slave_drv.aclk_posedge();
-        axi4_slave_drv.write_request_address(request.address);
+    //     axi4_slave_drv.aclk_posedge();
+    //     axi4_slave_drv.write_request_address(request.address);
 
-        axi4_slave_drv.aclk_posedge();
-        axi4_slave_drv.write_request_data(request.data, request.byte_enable);
+    //     axi4_slave_drv.aclk_posedge();
+    //     axi4_slave_drv.write_request_data(request.data, request.byte_enable);
 
-        axi4_slave_drv.write_response(request.response);
-        `FAIL_UNLESS_EQUAL(expected_response, request.response);
+    //     axi4_slave_drv.write_response(request.response);
+    //     `FAIL_UNLESS_EQUAL(expected_response, request.response);
 
-        // Write Voltage Data Enable
-        request.data[0] = 8'h01;
-        request.data[1] = '0;
+    //     // Write Voltage Data Enable
+    //     request.data[0] = 8'h01;
+    //     request.data[1] = '0;
 
-        // Write Voltage Data
-        request.address = 21'h0000_000C;
-        request.byte_enable = 4'b0001;
-        request.access = axi4_lite_pkg::DEFAULT_DATA_ACCESS;
+    //     // Write Voltage Data
+    //     request.address = 21'h0000_000C;
+    //     request.byte_enable = 4'b0001;
+    //     request.access = axi4_lite_pkg::DEFAULT_DATA_ACCESS;
 
-        axi4_slave_drv.aclk_posedge();
-        axi4_slave_drv.write_request_address(request.address);
+    //     axi4_slave_drv.aclk_posedge();
+    //     axi4_slave_drv.write_request_address(request.address);
 
-        axi4_slave_drv.aclk_posedge();
-        axi4_slave_drv.write_request_data(request.data, request.byte_enable);
+    //     axi4_slave_drv.aclk_posedge();
+    //     axi4_slave_drv.write_request_data(request.data, request.byte_enable);
 
-        axi4_slave_drv.write_response(request.response);
-        `FAIL_UNLESS_EQUAL(expected_response, request.response);
+    //     axi4_slave_drv.write_response(request.response);
+    //     `FAIL_UNLESS_EQUAL(expected_response, request.response);
 
-        repeat(2) @(posedge clk_50mhz);
+    //     repeat(2) @(posedge clk_50mhz);
 
-        wait(spi_busy === 1'b0);
+    //     wait(spi_busy === 1'b0);
 
-        @(posedge clk_50mhz);
+    //     @(posedge clk_50mhz);
 
-        $display("Requested Voltage Value = %0h | Received Voltage Value = %0h", request_voltage_data, dac_dalue);
-        `FAIL_UNLESS_EQUAL(dac_dalue, request_voltage_data);
+    //     $display("Requested Voltage Value = %0h | Received Voltage Value = %0h", request_voltage_data, dac_dalue);
+    //     `FAIL_UNLESS_EQUAL(dac_dalue, request_voltage_data);
 
-        axi4_slave_drv.aclk_posedge(20);
-    `SVTEST_END
+    //     axi4_slave_drv.aclk_posedge(20);
+    // `SVTEST_END
 `SVUNIT_TESTS_END
 
 endmodule

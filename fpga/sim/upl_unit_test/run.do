@@ -11,11 +11,11 @@ vlog -sv -work work {../../common/axi4_lite/axi4_lite_if.sv}
 
 vlog -sv -work work +incdir+../../common/axi4_lite {../../common/axi4_lite/unit_test_pkg.sv}
 
-vlog -sv -work work {../../src/spi_master.sv}
+vlog -sv -work work +incdir+../../common/axi4_lite {../../src/pmod_interface.sv}
 
 vlog -sv -work work +incdir+../../common/axi4_lite {../../src/upl.sv}
 
-vlog -sv -work work {../common/dac_spi_slave_model.sv}
+vlog -sv -work work {../common/ultasonic_sensor_model.sv}
 
 vlog -sv -work work +incdir+../svunit_base {../svunit_base/svunit_pkg.sv}
 

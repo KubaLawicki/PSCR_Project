@@ -16,7 +16,6 @@ module pmod_interface #(
 
 logic [ 7:0] inch_counter;   // counter containing number of calculated inches
 logic [15:0] period_counter; // counter containing number of system clock cycles that sum up to PULSE_WIDTH_PER_INCH time-wise
-logic [15:0] distance_tmp;   // temporary distance signal
 logic pulse_start;           // flag indicating pulse start
 logic previous_pw;           // previous PW sample
 
@@ -31,13 +30,13 @@ end
 
 always_ff @(posedge clk or negedge reset_n) begin
     if (~reset_n) begin
-        distance_tmp   <= '0;
         pulse_start    <= 1'b0;
+        distance       <= '0;
     end
     else begin
         if ((previous_pw == 1'b0) && (pw == 1'b1)) begin // identification of pulse rising edge (start)
             pulse_start  <= 1'b1;
-            distance_tmp <= (inch_counter * 254) / 100; // inch to cm recalculation
+            distance <= inch_counter[7:0];
         end
         else begin
             if ((previous_pw == 1'b1) && (pw == 1'b0)) begin // identification of pulse falling edge (stop)
@@ -70,8 +69,5 @@ always_ff @(posedge clk or negedge reset_n) begin
         end
     end
 end
-
-// Assign output
-assign distance = distance_tmp[7:0];
 
 endmodule

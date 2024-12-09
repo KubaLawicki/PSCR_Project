@@ -17,16 +17,15 @@ module upl (
     output               logic    [  3:0] led
 );
 
-logic       pw;       // pulse width (PW) input from sensor
 logic [7:0] distance; // distance output (cm) - to be written in registers 
 
 pmod_interface #(
     .SYSTEM_CLK_FREQ        (100), // system clock frequency, in MHz
-    .PULSE_WIDTH_PER_INCH   (147)  // pulse width per inch, in microseconds   
+    .PULSE_WIDTH_PER_INCH   (147)  // pulse width per inch, in microseconds
 ) pmod_interface_inst (
-    .clk        (clk),     // system clock 125 MHz
+    .clk        (clk),     // system clock 100 MHz
     .reset_n    (reset_n), // asynchronous negative reset
-    .pw         (pw),      // pulse width (PW) input from sensor
+    .pw         (pw_i),    // pulse width (PW) input from sensor
     .distance   (distance) // distance output (cm) - to be written in registers 
 );
 
