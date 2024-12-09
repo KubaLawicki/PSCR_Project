@@ -24,35 +24,33 @@ add wave -noupdate /upl_unit_test_runner/ut/axi_lite_slave/arprot
 add wave -noupdate -divider {AXI READ DATA}
 add wave -noupdate /upl_unit_test_runner/ut/axi_lite_slave/rvalid
 add wave -noupdate /upl_unit_test_runner/ut/axi_lite_slave/rready
-add wave -noupdate /upl_unit_test_runner/ut/axi_lite_slave/rdata
+add wave -noupdate -radix unsigned /upl_unit_test_runner/ut/axi_lite_slave/rdata
 add wave -noupdate /upl_unit_test_runner/ut/axi_lite_slave/rresp
-add wave -noupdate -divider {UPL SIGNALS}
+add wave -noupdate -divider DUT
 add wave -noupdate /upl_unit_test_runner/ut/dut/clk
 add wave -noupdate /upl_unit_test_runner/ut/dut/reset_n
-add wave -noupdate -subitemconfig {/upl_unit_test_runner/ut/dut/hwif_out.VOLTAGE -expand /upl_unit_test_runner/ut/dut/hwif_out.VOLTAGE.VOLTAGE_FIELD {-color Magenta -height 17 -expand} /upl_unit_test_runner/ut/dut/hwif_out.VOLTAGE.VOLTAGE_FIELD.value {-color Magenta -height 17} /upl_unit_test_runner/ut/dut/hwif_out.VOLTAGE_VALID -expand /upl_unit_test_runner/ut/dut/hwif_out.VOLTAGE_VALID.VOLTAGE_VALID_FIELD -expand} /upl_unit_test_runner/ut/dut/hwif_out
-add wave -noupdate /upl_unit_test_runner/ut/dut/led
-add wave -noupdate /upl_unit_test_runner/ut/spi_data
-add wave -noupdate /upl_unit_test_runner/ut/spi_data_valid
-add wave -noupdate /upl_unit_test_runner/ut/spi_busy
-add wave -noupdate /upl_unit_test_runner/ut/spi_load_dac_n
-add wave -noupdate /upl_unit_test_runner/ut/spi_sclk
-add wave -noupdate /upl_unit_test_runner/ut/spi_cs_n
-add wave -noupdate /upl_unit_test_runner/ut/spi_dout
-add wave -noupdate /upl_unit_test_runner/ut/dac_dalue
-add wave -noupdate -divider {SPI Master}
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/clk
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/reset_n
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/data
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/data_valid
-add wave -noupdate -color Yellow /upl_unit_test_runner/ut/spi_master_u/busy
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/spi_sclk
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/spi_cs_n
-add wave -noupdate -color Magenta /upl_unit_test_runner/ut/spi_master_u/spi_dout
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/fsm
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/data_buffer
-add wave -noupdate /upl_unit_test_runner/ut/spi_master_u/data_cntr
+add wave -noupdate /upl_unit_test_runner/ut/dut/pw_i
+add wave -noupdate /upl_unit_test_runner/ut/dut/rx_o
+add wave -noupdate -radix unsigned /upl_unit_test_runner/ut/dut/distance
+add wave -noupdate /upl_unit_test_runner/ut/dut/distance_valid
+add wave -noupdate -divider {PMOD Interface}
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/clk
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/reset_n
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pwm_i
+add wave -noupdate -radix unsigned /upl_unit_test_runner/ut/dut/pmod_interface_inst/distance
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/distance_valid
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pwm_sync0
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pwm_sync1
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pwm_synchronized
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pwm
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pwm_ff
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pwm_r_edge
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pwm_f_edge
+add wave -noupdate -radix unsigned /upl_unit_test_runner/ut/dut/pmod_interface_inst/inch_counter
+add wave -noupdate -radix unsigned /upl_unit_test_runner/ut/dut/pmod_interface_inst/period_counter
+add wave -noupdate /upl_unit_test_runner/ut/dut/pmod_interface_inst/pulse_start
 TreeUpdate [SetDefaultTree]
-WaveRestoreCursors {{Cursor 1} {1350000 ps} 0}
+WaveRestoreCursors {{Cursor 1} {1764245000 ps} 0}
 quietly wave cursor active 1
 configure wave -namecolwidth 150
 configure wave -valuecolwidth 100
@@ -68,4 +66,4 @@ configure wave -griddelta 40
 configure wave -timeline 0
 configure wave -timelineunits ps
 update
-WaveRestoreZoom {867141 ps} {2554361 ps}
+WaveRestoreZoom {1764131867 ps} {1764358133 ps}

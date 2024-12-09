@@ -1,7 +1,7 @@
 import registers_pkg::*;
 
 module soc_system (
-    input  logic        pw_i,
+    input  logic        pwm_i,
     output logic        rx_o,
     output logic [ 3:0] led_o
 );
@@ -48,7 +48,7 @@ upl upl_u (
     .hwif_in    (hwif_in),
     .hwif_out   (hwif_out),
 
-    .pw_i       (pw_i), // pulse width (PW) input from sensor
+    .pwm_i      (pwm_i), // pulse width (PW) input from sensor
     .rx_o       (rx_o), // PMOD enable
 
     .led        (led_o)
