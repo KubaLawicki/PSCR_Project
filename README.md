@@ -18,7 +18,6 @@ Functional description:
     - DISTANCE    (Offset 0x8) - 8 bit register represents distance in inches.
     - PMOD ENABLE (Offset 0xC) - 1 bit register enabling in the PMOD (high state).
 
-
 Tasks:
 -----
 
