@@ -9,6 +9,10 @@
 #include <sys/mman.h>
 #endif
 
+#ifdef __QNXNTO__
+static uint64_t g_bar0_phys = 0;   //adres fizyczny
+#endif
+
 /* ---------------- 1) baza rejestrów ---------------- */
 
 volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
@@ -18,10 +22,13 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
     static void* dev_hdl = 0;
     static int pci_hdl = -1;
     unsigned bus_val, dev_func_val;
-    uint32_t buff_val;
+    
     unsigned* bus = &bus_val;
     unsigned* dev_func = &dev_func_val;
+    //uint32_t buff_val;
     //unsigned* buff = &buff_val;
+    uint32_t bar0_low, bar0_high;
+    uint64_t bar0_phys;
 
     if (base) return base;
 
@@ -54,11 +61,20 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
 
     pci_find_device(info.DeviceId, info.VendorId, 0, bus, dev_func);
     printf("Found device at bus %u, dev_func %u\n", bus_val, dev_func_val);
-    pci_read_config32(bus_val, dev_func_val, 0x10, 1, (char*)&buff_val);
-    printf("buff_val 0x%08X\n", buff_val);
+ //   pci_read_config32(bus_val, dev_func_val, 0x10, 1, (char*)&buff_val);
+ //   printf("buff_val 0x%08X\n", buff_val);
 
 //    pci_read_config32(bus_val, dev_func_val, 0x14, 1, (char*)&buff_val);
 //    printf("buff_val 0x%08X\n", buff_val);
+    pci_read_config32(bus_val, dev_func_val, 0x10, 1, (char*)&bar0_low);
+    pci_read_config32(bus_val, dev_func_val, 0x14, 1, (char*)&bar0_high);
+
+    bar0_phys = ((uint64_t)bar0_high << 32) | (uint64_t)(bar0_low & ~0xFUL);
+    g_bar0_phys = bar0_phys;
+
+    printf("BAR0 raw low = 0x%08X\n", bar0_low);
+    printf("BAR0 raw high = 0x%08X\n", bar0_high);
+    printf("BAR0 physical = 0x%016llX\n", (unsigned long long)bar0_phys);
 
 
 
@@ -87,6 +103,9 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
     printf("TSI148: mapped BAR0 at virtual address %p (size: %u bytes)\n",
            v, info.BaseAddressSize[0]);
     return base;
+#else
+    return NULL;
+#endif
 
 //#else
 //    /* tryb „domowy” – prosty bufor 4KB pozwalający kompilować i testować */
@@ -100,11 +119,13 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
 //        printf("TSI148: running in host mode (fake memory allocated)\n");
 //    }
 //    return fake;
-#endif
+//#endif
 }
 
-/* ---------------- 2) odczyt BAR0 i IRQ line ---------------- */
 
+
+
+/* ---------------- 2) odczyt BAR0 i IRQ line ---------------- */
 int TSi148_extract_INTL(uint32_t mxla_mngn_intp_intl, uint8_t* irq_line)
 {
     if (irq_line)
@@ -133,47 +154,11 @@ int TSi148_read_BaseAddr_and_Irq(uint64_t* bar0_phys, uint8_t* irq_line)
     /* Pola zgodnie z mapą rejestrów (PCFS):
        - MBARL (0x10), MBARU (0x14)
        - MXLA_MNGN_INTP_INTL (0x3C) – INTL w bajcie [7:0] */
-    uint32_t mbarl = r->pcfs.MBARL;
-    uint32_t mbaru = r->pcfs.MBARU;
-    uint32_t mxla  = r->pcfs.MXLA_MNGN_INTP_INTL;
+    if (bar0_phys)
+        *bar0_phys = g_bar0_phys;    //policzony rejestr
 
-    TSi148_extract_BAR0(mbarl, mbaru, bar0_phys);
+    uint32_t mxla = r->pcfs.MXLA_MNGN_INTP_INTL;
     TSi148_extract_INTL(mxla, irq_line);
 
     return 0;
 }
-
-/* ---------------- 3) prosty test lokalny ---------------- */
-
-#ifdef TEST_TSI148_MAIN
-int main(void)
-{
-    uint64_t bar0_phys = 0;
-    uint8_t irq_line = 0;
-
-    printf("=== TSI148 PCI access test ===\n");
-
-    volatile Tsi148_CRG_t* base = Tsi148_get_Base_Address();
-    if (!base) {
-        printf("Error: cannot get base address.\n");
-        return -1;
-    }
-
-    if (TSi148_read_BaseAddr_and_Irq(&bar0_phys, &irq_line) == 0) {
-        printf("BAR0 physical address: 0x%016llX\n",
-               (unsigned long long)bar0_phys);
-        printf("IRQ line: %u\n", irq_line);
-    } else {
-        printf("Error: could not read BAR0/IRQ.\n");
-    }
-
-    printf("MBARL = 0x%08X\n", base->pcfs.MBARL);
-    printf("MBARU = 0x%08X\n", base->pcfs.MBARU);
-    printf("MXLA_MNGN_INTP_INTL = 0x%08X\n", base->pcfs.MXLA_MNGN_INTP_INTL);
-
-    printf("Press Ctrl+C to exit.\n");
-    while (1) { }
-
-    return 0;
-}
-#endif
