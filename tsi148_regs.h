@@ -205,8 +205,9 @@ typedef struct {
     volatile uint32_t Reserved_to_CSR[629]; /* 0x620..0xFF3 (2516 B) */
     Tsi148_CSR_t csr;                   /* 0xFF4..0xFFF */
 } Tsi148_CRG_t; /* sizeof == 0x1000 */
-
 /* Funkcja testuj¹ca – implementacja w .c */
 void tsi148_check_offsets(void);
+
+extern volatile Tsi148_CRG_t* base;
 
 #endif /* TSI148_REGS_H */

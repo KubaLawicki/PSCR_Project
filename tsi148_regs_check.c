@@ -131,7 +131,7 @@ void tsi148_check_offsets(void) {
 
 	/* ===== Ca³e CRG ===== */
 
-	 //   CHECK_OFFSET(Tsi148_CRG_t, pcfs.DEVI_VENI, 0x000);
+	//    CHECK_OFFSET(Tsi148_CRG_t, pcfs.DEVI_VENI, 0x000);
 	//    CHECK_OFFSET(Tsi148_CRG_t, pcfs.PCIXSTAT, 0x044);
 	//    CHECK_OFFSET(Tsi148_CRG_t, lcsr.OT[0].OTSAU, 0x100);
 	//    CHECK_OFFSET(Tsi148_CRG_t, lcsr.DDBS1, 0x5C4);
