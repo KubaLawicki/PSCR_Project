@@ -1,3 +1,4 @@
+// tsi148_pci.c
 #include "tsi148_pci.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -14,6 +15,19 @@ static uint64_t g_bar0_phys = 0;   //adres fizyczny
 #endif
 
 /* ---------------- 1) baza rejestrów ---------------- */
+/******************************************************************************/
+/* volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void);                      */
+/* Opis: Pobiera wskaŸnik do zmapowanej pamiêci rejestrów (CRG). Jeœli        */
+/* mapowanie jeszcze nie nast¹pi³o, funkcja wyszukuje urz¹dzenie na     	  */
+/* magistrali PCI, odczytuje BAR0 i wykonuje mmap_device_memory.        	  */
+/* Parametry wejœciowe:                                                       */
+/* - brak;                                                                    */
+/* Parametry wyjœciowe:                                                       */
+/* - brak;                                                                    */
+/* Wartoœæ zwracana:                                                          */
+/* - volatile Tsi148_CRG_t* – wskaŸnik do struktury rejestrów (wirtualny)     */
+/* lub NULL w przypadku b³êdu.                     							  */
+/******************************************************************************/
 
 volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
 {
@@ -25,8 +39,6 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
 
     unsigned* bus = &bus_val;
     unsigned* dev_func = &dev_func_val;
-    //uint32_t buff_val;
-    //unsigned* buff = &buff_val;
     uint32_t bar0_low, bar0_high;
     uint64_t bar0_phys;
     size_t bar0_size = 0x1000;
@@ -58,32 +70,16 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
         printf("TSI148: pci_attach_device() failed (device not found?)\n");
         return 0;
     }
-//    printf("DEBUG: CpuBaseAddress[0]=0x%08X, BaseAddressSize[0]=%u\n",
-//           info.CpuBaseAddress[0], info.BaseAddressSize[0]);
 
     pci_find_device(info.DeviceId, info.VendorId, 0, bus, dev_func);
-    printf("Found device at bus %u, dev_func %u\n", bus_val, dev_func_val);
- //   pci_read_config32(bus_val, dev_func_val, 0x10, 1, (char*)&buff_val);
- //   printf("buff_val 0x%08X\n", buff_val);
+  //  printf("Found device at bus %u, dev_func %u\n", bus_val, dev_func_val);
 
-//    pci_read_config32(bus_val, dev_func_val, 0x14, 1, (char*)&buff_val);
-//    printf("buff_val 0x%08X\n", buff_val);
     pci_read_config32(bus_val, dev_func_val, 0x10, 1, (char*)&bar0_low);
     pci_read_config32(bus_val, dev_func_val, 0x14, 1, (char*)&bar0_high);
 
     bar0_phys = ((uint64_t)bar0_high << 32) | (uint64_t)(bar0_low & ~0xFUL);
     g_bar0_phys = bar0_phys;
 
-//    printf("BAR0 raw low = 0x%08X\n", bar0_low);
-//    printf("BAR0 raw high = 0x%08X\n", bar0_high);
-//    printf("BAR0 physical = 0x%016llX\n", (unsigned long long)bar0_phys);
-
-
-
-//    if (!info.CpuBaseAddress[0] || !info.BaseAddressSize[0]) {
-//        printf("TSI148: invalid BAR0 mapping information\n");
-//        return 0;
-//    }
 
     if (ThreadCtl(_NTO_TCTL_IO, 0) == -1) {
         printf("TSI148: ThreadCtl() failed\n");
@@ -103,49 +99,55 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
     }
 
     base = (volatile Tsi148_CRG_t*)v;
-    printf("TSI148: mapped BAR0 at virtual address %p (size: %u bytes)\n",
-           v, bar0_size);
+   // printf("TSI148: mapped BAR0 at virtual address %p (size: %u bytes)\n", v, bar0_size);
     return base;
 #else
     return NULL;
 #endif
 
-//#else
-//    /* tryb „domowy” – prosty bufor 4KB pozwalaj¹cy kompilowaæ i testowaæ */
-//    static volatile Tsi148_CRG_t* fake = 0;
-//    if (!fake) {
-//        fake = (volatile Tsi148_CRG_t*)calloc(1, sizeof(Tsi148_CRG_t));
-//        if (!fake) {
-//            fprintf(stderr, "TSI148: calloc() failed\n");
-//            return 0;
-//        }
-//        printf("TSI148: running in host mode (fake memory allocated)\n");
-//    }
-//    return fake;
-//#endif
+
 }
 
 
 
 
 /* ---------------- 2) odczyt BAR0 i IRQ line ---------------- */
-int TSi148_extract_INTL(uint32_t mxla_mngn_intp_intl, uint8_t* irq_line)
+
+/******************************************************************************/
+/* int Tsi148_extract_INTL(uint32_t, uint8_t*);                               */
+/* Opis: Funkcja pomocnicza wyci¹gaj¹ca numer linii przerwañ (INTL) z         */
+/* surowej wartoœci rejestru MXLA_MNGN_INTP_INTL.                       	  */
+/* Parametry wejœciowe:                                                       */
+/* - uint32_t mxla_val – wartoœæ odczytana z rejestru 0x3C;                   */
+/* Parametry wyjœciowe:                                                       */
+/* - uint8_t* irq_line – wskaŸnik, pod który zostanie wpisany numer IRQ;      */
+/* Wartoœæ zwracana:                                                          */
+/* - int – 0 w przypadku sukcesu;                                             */
+/******************************************************************************/
+
+int Tsi148_extract_INTL(uint32_t mxla_mngn_intp_intl, uint8_t* irq_line)
 {
     if (irq_line)
         *irq_line = (uint8_t)(mxla_mngn_intp_intl & 0xFF); /* INTL = [7:0] */
     return 0;
 }
 
-int TSi148_extract_BAR0(uint32_t mbarl, uint32_t mbaru, uint64_t* bar0_phys)
-{
-    if (bar0_phys) {
-        /* BAR MMIO: dolne bity [3:0] to atrybuty – maskujemy */
-        *bar0_phys = ((uint64_t)mbaru << 32) | ((uint64_t)(mbarl & ~0xFUL));
-    }
-    return 0;
-}
 
-int TSi148_read_BaseAddr_and_Irq(uint64_t* bar0_phys, uint8_t* irq_line)
+
+/******************************************************************************/
+/* int Tsi148_read_BaseAddr_and_Irq(uint64_t*, uint8_t*);                     */
+/* Opis: Odczytuje fizyczny adres bazowy (BAR0) oraz liniê przerwañ (IRQ)     */
+/* korzystaj¹c z wczeœniej zainicjalizowanych struktur.                 	  */
+/* Parametry wejœciowe:                                                       */
+/* - brak (korzysta ze zmiennych statycznych/globalnych);                     */
+/* Parametry wyjœciowe:                                                       */
+/* - uint64_t* bar0_phys – fizyczny adres mostka (BAR0);                      */
+/* - uint8_t* irq_line – numer linii przerwania;                              */
+/* Wartoœæ zwracana:                                                          */
+/* - int – 0 gdy sukces, -1 gdy brak dostêpu do adresu bazowego;              */
+/******************************************************************************/
+
+int Tsi148_read_BaseAddr_and_Irq(uint64_t* bar0_phys, uint8_t* irq_line)
 {
 
     volatile Tsi148_CRG_t* r = Tsi148_get_Base_Address();
@@ -161,7 +163,38 @@ int TSi148_read_BaseAddr_and_Irq(uint64_t* bar0_phys, uint8_t* irq_line)
     //printf("%f",bar0_phys);
 
     uint32_t mxla = r->pcfs.MXLA_MNGN_INTP_INTL;
-    TSi148_extract_INTL(mxla, irq_line);
+    Tsi148_extract_INTL(mxla, irq_line);
 
     return 0;
+}
+
+/******************************************************************************/
+/* int Tsi148_Init(void);                                                     */
+/* Opis: G³ówna funkcja inicjalizuj¹ca sterownik. Wyszukuje urz¹dzenie,       */
+/* mapuje pamiêæ i weryfikuje poprawnoœæ Vendor ID (0x10E3).            	  */
+/* Parametry wejœciowe:                                                       */
+/* - brak;                                                                    */
+/* Parametry wyjœciowe:                                                       */
+/* - brak;                                                                    */
+/* Wartoœæ zwracana:                                                          */
+/* - int – 0 w przypadku poprawnej inicjalizacji, -1 w przypadku b³êdu.       */
+/******************************************************************************/
+
+int Tsi148_Init(void) {
+    // 1. Próba pobrania adresu bazowego (to mapuje pamiêæ i szuka PCI)
+    volatile Tsi148_CRG_t* ptr = Tsi148_get_Base_Address();
+
+    if (ptr == NULL) {
+        printf("TSI148 ERROR: Initialization failed (Device not found or mapping error).\n");
+        return -1;
+    }
+
+    // 2. Opcjonalnie: sprawdzenie czy czytamy poprawne ID (szybki self-test)
+    if ((ptr->pcfs.DEVI_VENI & 0xFFFF) != 0x10E3) {
+         printf("TSI148 ERROR: Invalid Vendor ID read from hardware!\n");
+         return -1;
+    }
+
+    printf("TSI148 Initialized. Base: %p, VendorID: 0x%04X\n", (void*)ptr, ptr->pcfs.DEVI_VENI & 0xFFFF);
+    return 0; // Sukces
 }
