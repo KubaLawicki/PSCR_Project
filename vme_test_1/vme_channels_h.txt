@@ -1,0 +1,297 @@
+#ifndef TSI148_VME_CHANNELS_H
+#define TSI148_VME_CHANNELS_H
+
+#include <stdint.h>
+#include "tsi148_regs.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ============================================================
+ * DEFINICJE TYPÓW I STRUKTUR
+ * ============================================================ */
+
+/**
+ * @brief Parametry kanału Master (Outbound Translation)
+ * 
+ * Kanał Master umożliwia dostęp z magistrali PCI/X do VMEbus
+ */
+typedef struct {
+    /* Adres bazowy w przestrzeni PCI/X */
+    uint64_t pci_base_addr;     /* Adres początkowy w przestrzeni PCI */
+    uint64_t pci_bound_addr;    /* Adres końcowy w przestrzeni PCI */
+    
+    /* Offset translacji (PCI -> VME) */
+    uint64_t translation_offset; /* Wartość dodawana do adresu PCI aby uzyskać adres VME */
+    
+    /* Parametry kontrolne VMEbus */
+    uint8_t  vme_am_code;       /* Address Modifier Code (np. 0x09 dla A32, 0x39 dla A24) */
+    uint8_t  vme_data_width;    /* Szerokość danych: 16, 32, 64 bity */
+    uint8_t  vme_mode;          /* Tryb: SCT, BLT, MBLT, 2eVME, 2eSST */
+    uint8_t  super_user;        /* 0=User, 1=Supervisor */
+    uint8_t  program_data;      /* 0=Data, 1=Program */
+    
+    /* Opcje zaawansowane */
+    uint8_t  enable_2esst_broadcast; /* Włącz tryb broadcast dla 2eSST */
+    uint8_t  prefetch_enable;   /* Włącz prefetch dla odczytów */
+    uint8_t  posted_write;      /* Włącz posted writes */
+} Tsi148_Master_Config_t;
+
+/**
+ * @brief Parametry kanału Slave (Inbound Translation)
+ * 
+ * Kanał Slave umożliwia dostęp z magistrali VMEbus do PCI/X
+ */
+typedef struct {
+    /* Adres bazowy w przestrzeni VME */
+    uint64_t vme_base_addr;     /* Adres początkowy w przestrzeni VME */
+    uint64_t vme_bound_addr;    /* Adres końcowy w przestrzeni VME */
+    
+    /* Offset translacji (VME -> PCI) */
+    uint64_t translation_offset; /* Wartość dodawana do adresu VME aby uzyskać adres PCI */
+    
+    /* Parametry kontrolne VMEbus */
+    uint8_t  vme_am_code;       /* Address Modifier Code do dekodowania */
+    uint8_t  super_user_accept; /* Akceptuj cykle Supervisor (bit 0) i User (bit 1) */
+    uint8_t  program_data_accept; /* Akceptuj cykle Data (bit 0) i Program (bit 1) */
+    
+    /* Opcje zaawansowane */
+    uint8_t  prefetch_size;     /* Rozmiar prefetch: 0=2, 1=4, 2=8, 3=16 cache lines */
+    uint8_t  prefetch_threshold; /* Próg prefetch: 0=0%, 1=50%, 2=75%, 3=disabled */
+    uint8_t  posted_write;      /* Włącz posted writes do PCI */
+    uint8_t  virtual_fifo;      /* Włącz Virtual FIFO dla lepszej wydajności */
+} Tsi148_Slave_Config_t;
+
+/* ============================================================
+ * DEFINICJE STAŁYCH - KODY ADDRESS MODIFIER (AM)
+ * ============================================================ */
+
+/* A32 Address Modifiers */
+#define TSI148_AM_A32_USER_DATA         0x09
+#define TSI148_AM_A32_USER_PROG         0x0A
+#define TSI148_AM_A32_USER_BLT          0x0B
+#define TSI148_AM_A32_USER_MBLT         0x08
+#define TSI148_AM_A32_SUPER_DATA        0x0D
+#define TSI148_AM_A32_SUPER_PROG        0x0E
+#define TSI148_AM_A32_SUPER_BLT         0x0F
+#define TSI148_AM_A32_SUPER_MBLT        0x0C
+
+/* A24 Address Modifiers */
+#define TSI148_AM_A24_USER_DATA         0x39
+#define TSI148_AM_A24_USER_PROG         0x3A
+#define TSI148_AM_A24_USER_BLT          0x3B
+#define TSI148_AM_A24_USER_MBLT         0x38
+#define TSI148_AM_A24_SUPER_DATA        0x3D
+#define TSI148_AM_A24_SUPER_PROG        0x3E
+#define TSI148_AM_A24_SUPER_BLT         0x3F
+#define TSI148_AM_A24_SUPER_MBLT        0x3C
+
+/* A16 Address Modifiers */
+#define TSI148_AM_A16_USER              0x29
+#define TSI148_AM_A16_SUPER             0x2D
+
+/* 2eVME/2eSST */
+#define TSI148_AM_2eVME_A32             0x01
+#define TSI148_AM_2eSST_A32             0x11
+
+/* ============================================================
+ * DEFINICJE STAŁYCH - TRYBY VME
+ * ============================================================ */
+
+#define TSI148_MODE_SCT                 0    /* Single Cycle Transfer */
+#define TSI148_MODE_BLT                 1    /* Block Transfer */
+#define TSI148_MODE_MBLT                2    /* Multiplexed Block Transfer */
+#define TSI148_MODE_2eVME               3    /* 2edge VME */
+#define TSI148_MODE_2eSST               4    /* 2edge Source Synchronous Transfer */
+#define TSI148_MODE_2eSST_BROADCAST     5    /* 2eSST Broadcast */
+
+/* ============================================================
+ * FUNKCJE API - KANAŁY MASTER (OUTBOUND)
+ * ============================================================ */
+
+/**
+ * @brief Inicjalizuje kanał Master (Outbound Translation)
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param config Wskaźnik do struktury konfiguracyjnej
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Master_Init(volatile Tsi148_CRG_t* base, 
+                       uint8_t channel, 
+                       const Tsi148_Master_Config_t* config);
+
+/**
+ * @brief Ustawia adres bazowy kanału Master w przestrzeni PCI
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param pci_base Adres bazowy w przestrzeni PCI/X
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Master_SetBaseAddr(volatile Tsi148_CRG_t* base, 
+                               uint8_t channel, 
+                               uint64_t pci_base);
+
+/**
+ * @brief Ustawia granice obszaru Master (adres końcowy)
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param pci_bound Adres końcowy w przestrzeni PCI/X
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Master_SetBoundAddr(volatile Tsi148_CRG_t* base, 
+                                uint8_t channel, 
+                                uint64_t pci_bound);
+
+/**
+ * @brief Ustawia translator adresu (offset PCI -> VME)
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param offset Wartość offsetu translacji
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Master_SetTranslationOffset(volatile Tsi148_CRG_t* base, 
+                                        uint8_t channel, 
+                                        uint64_t offset);
+
+/**
+ * @brief Ustawia parametry kontrolne kanału Master
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param config Wskaźnik do struktury konfiguracyjnej
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Master_SetControlParams(volatile Tsi148_CRG_t* base, 
+                                    uint8_t channel, 
+                                    const Tsi148_Master_Config_t* config);
+
+/**
+ * @brief Włącza kanał Master
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Master_Enable(volatile Tsi148_CRG_t* base, uint8_t channel);
+
+/**
+ * @brief Wyłącza kanał Master
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Master_Disable(volatile Tsi148_CRG_t* base, uint8_t channel);
+
+/* ============================================================
+ * FUNKCJE API - KANAŁY SLAVE (INBOUND)
+ * ============================================================ */
+
+/**
+ * @brief Inicjalizuje kanał Slave (Inbound Translation)
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param config Wskaźnik do struktury konfiguracyjnej
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Slave_Init(volatile Tsi148_CRG_t* base, 
+                      uint8_t channel, 
+                      const Tsi148_Slave_Config_t* config);
+
+/**
+ * @brief Ustawia adres bazowy kanału Slave w przestrzeni VME
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param vme_base Adres bazowy w przestrzeni VME
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Slave_SetBaseAddr(volatile Tsi148_CRG_t* base, 
+                              uint8_t channel, 
+                              uint64_t vme_base);
+
+/**
+ * @brief Ustawia granice obszaru Slave (adres końcowy)
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param vme_bound Adres końcowy w przestrzeni VME
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Slave_SetBoundAddr(volatile Tsi148_CRG_t* base, 
+                               uint8_t channel, 
+                               uint64_t vme_bound);
+
+/**
+ * @brief Ustawia translator adresu (offset VME -> PCI)
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param offset Wartość offsetu translacji
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Slave_SetTranslationOffset(volatile Tsi148_CRG_t* base, 
+                                       uint8_t channel, 
+                                       uint64_t offset);
+
+/**
+ * @brief Ustawia parametry kontrolne kanału Slave
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @param config Wskaźnik do struktury konfiguracyjnej
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Slave_SetControlParams(volatile Tsi148_CRG_t* base, 
+                                   uint8_t channel, 
+                                   const Tsi148_Slave_Config_t* config);
+
+/**
+ * @brief Włącza kanał Slave
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Slave_Enable(volatile Tsi148_CRG_t* base, uint8_t channel);
+
+/**
+ * @brief Wyłącza kanał Slave
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ * @return 0 przy sukcesie, kod błędu w przeciwnym wypadku
+ */
+int Tsi148_Slave_Disable(volatile Tsi148_CRG_t* base, uint8_t channel);
+
+/* ============================================================
+ * FUNKCJE POMOCNICZE
+ * ============================================================ */
+
+/**
+ * @brief Wyświetla konfigurację kanału Master
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ */
+void Tsi148_Master_PrintConfig(volatile Tsi148_CRG_t* base, uint8_t channel);
+
+/**
+ * @brief Wyświetla konfigurację kanału Slave
+ * 
+ * @param base Wskaźnik do mapy rejestrów Tsi148
+ * @param channel Numer kanału (0-7)
+ */
+void Tsi148_Slave_PrintConfig(volatile Tsi148_CRG_t* base, uint8_t channel);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* TSI148_VME_CHANNELS_H */
