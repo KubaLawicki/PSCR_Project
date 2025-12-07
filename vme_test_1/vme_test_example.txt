@@ -1,0 +1,235 @@
+/**
+ * @file test_vme_channels.c
+ * @brief Przykładowy program testowy dla kanałów VME Master i Slave
+ * 
+ * Ten plik demonstruje użycie API do konfiguracji kanałów VME
+ */
+
+#include "tsi148_pci.h"
+#include "tsi148_vme_channels.h"
+#include <stdio.h>
+
+/**
+ * @brief Przykład 1: Konfiguracja kanału Master dla dostępu A32
+ * 
+ * Mapuje 16MB pamięci PCI (0x80000000-0x80FFFFFF) na VME A32 (0x10000000-0x10FFFFFF)
+ */
+void Example_Master_A32_Configuration(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== PRZYKŁAD 1: Kanał Master A32 ===\n");
+
+    Tsi148_Master_Config_t master_cfg;
+    
+    /* Konfiguracja przestrzeni PCI */
+    master_cfg.pci_base_addr = 0x80000000ULL;      /* Początek w przestrzeni PCI */
+    master_cfg.pci_bound_addr = 0x80FFFFFFULL;     /* Koniec (16MB) */
+    
+    /* Offset translacji: VME_addr = PCI_addr + offset */
+    /* Chcemy: PCI 0x80000000 -> VME 0x10000000 */
+    /* Więc: offset = 0x10000000 - 0x80000000 = -0x70000000 */
+    master_cfg.translation_offset = 0xFFFFFFFF90000000ULL; /* -0x70000000 w U2 */
+    
+    /* Parametry VME */
+    master_cfg.vme_am_code = TSI148_AM_A32_SUPER_DATA;  /* A32 Supervisor Data */
+    master_cfg.vme_data_width = 32;                     /* 32-bit */
+    master_cfg.vme_mode = TSI148_MODE_BLT;              /* Block Transfer */
+    master_cfg.super_user = 1;                          /* Supervisor */
+    master_cfg.program_data = 0;                        /* Data */
+    
+    /* Opcje */
+    master_cfg.prefetch_enable = 1;                     /* Włącz prefetch */
+    master_cfg.posted_write = 1;                        /* Włącz posted writes */
+    master_cfg.enable_2esst_broadcast = 0;              /* Bez broadcast */
+
+    /* Inicjalizuj kanał 0 */
+    if (Tsi148_Master_Init(base, 0, &master_cfg) == 0) {
+        printf("✓ Kanał Master 0 skonfigurowany pomyślnie\n");
+        Tsi148_Master_PrintConfig(base, 0);
+    } else {
+        printf("✗ Błąd konfiguracji kanału Master 0\n");
+    }
+}
+
+/**
+ * @brief Przykład 2: Konfiguracja kanału Slave dla dostępu z VME
+ * 
+ * Mapuje 8MB VME A32 (0x20000000-0x207FFFFF) na pamięć PCI (0x40000000-0x407FFFFF)
+ */
+void Example_Slave_A32_Configuration(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== PRZYKŁAD 2: Kanał Slave A32 ===\n");
+
+    Tsi148_Slave_Config_t slave_cfg;
+    
+    /* Konfiguracja przestrzeni VME */
+    slave_cfg.vme_base_addr = 0x20000000ULL;       /* Początek w przestrzeni VME */
+    slave_cfg.vme_bound_addr = 0x207FFFFFULL;      /* Koniec (8MB) */
+    
+    /* Offset translacji: PCI_addr = VME_addr + offset */
+    /* Chcemy: VME 0x20000000 -> PCI 0x40000000 */
+    /* Więc: offset = 0x40000000 - 0x20000000 = 0x20000000 */
+    slave_cfg.translation_offset = 0x20000000ULL;
+    
+    /* Parametry VME */
+    slave_cfg.vme_am_code = TSI148_AM_A32_SUPER_DATA;  /* A32 Supervisor Data */
+    slave_cfg.super_user_accept = 0x03;                /* Akceptuj User i Supervisor */
+    slave_cfg.program_data_accept = 0x01;              /* Akceptuj Data */
+    
+    /* Opcje */
+    slave_cfg.prefetch_size = 2;                       /* 8 cache lines */
+    slave_cfg.prefetch_threshold = 1;                  /* 50% threshold */
+    slave_cfg.posted_write = 1;                        /* Posted writes */
+    slave_cfg.virtual_fifo = 0;                        /* Bez Virtual FIFO */
+
+    /* Inicjalizuj kanał 0 */
+    if (Tsi148_Slave_Init(base, 0, &slave_cfg) == 0) {
+        printf("✓ Kanał Slave 0 skonfigurowany pomyślnie\n");
+        Tsi148_Slave_PrintConfig(base, 0);
+    } else {
+        printf("✗ Błąd konfiguracji kanału Slave 0\n");
+    }
+}
+
+/**
+ * @brief Przykład 3: Konfiguracja kanału Master A24
+ * 
+ * Mapuje 1MB pamięci PCI na VME A24
+ */
+void Example_Master_A24_Configuration(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== PRZYKŁAD 3: Kanał Master A24 ===\n");
+
+    Tsi148_Master_Config_t master_cfg;
+    
+    /* A24 = 16MB przestrzeni (0x000000 - 0xFFFFFF) */
+    master_cfg.pci_base_addr = 0x90000000ULL;
+    master_cfg.pci_bound_addr = 0x900FFFFFULL;      /* 1MB */
+    
+    /* VME A24: 0x100000 - 0x1FFFFF */
+    master_cfg.translation_offset = 0xFFFFFFFF8F100000ULL;
+    
+    master_cfg.vme_am_code = TSI148_AM_A24_SUPER_DATA;
+    master_cfg.vme_data_width = 16;                 /* 16-bit */
+    master_cfg.vme_mode = TSI148_MODE_SCT;          /* Single Cycle */
+    master_cfg.super_user = 1;
+    master_cfg.program_data = 0;
+    master_cfg.prefetch_enable = 0;
+    master_cfg.posted_write = 0;
+    master_cfg.enable_2esst_broadcast = 0;
+
+    if (Tsi148_Master_Init(base, 1, &master_cfg) == 0) {
+        printf("✓ Kanał Master 1 (A24) skonfigurowany pomyślnie\n");
+        Tsi148_Master_PrintConfig(base, 1);
+    } else {
+        printf("✗ Błąd konfiguracji kanału Master 1\n");
+    }
+}
+
+/**
+ * @brief Przykład 4: Konfiguracja kanału Master z 2eSST
+ * 
+ * Najszybszy tryb transferu dla nowoczesnych systemów VME
+ */
+void Example_Master_2eSST_Configuration(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== PRZYKŁAD 4: Kanał Master 2eSST ===\n");
+
+    Tsi148_Master_Config_t master_cfg;
+    
+    master_cfg.pci_base_addr = 0xA0000000ULL;
+    master_cfg.pci_bound_addr = 0xA3FFFFFFULL;      /* 64MB */
+    master_cfg.translation_offset = 0x0ULL;         /* 1:1 mapping */
+    
+    master_cfg.vme_am_code = TSI148_AM_2eSST_A32;
+    master_cfg.vme_data_width = 32;
+    master_cfg.vme_mode = TSI148_MODE_2eSST;        /* 2eSST - do 320MB/s */
+    master_cfg.super_user = 1;
+    master_cfg.program_data = 0;
+    master_cfg.prefetch_enable = 1;                 /* Ważne dla 2eSST */
+    master_cfg.posted_write = 1;
+    master_cfg.enable_2esst_broadcast = 0;
+
+    if (Tsi148_Master_Init(base, 2, &master_cfg) == 0) {
+        printf("✓ Kanał Master 2 (2eSST) skonfigurowany pomyślnie\n");
+        Tsi148_Master_PrintConfig(base, 2);
+    } else {
+        printf("✗ Błąd konfiguracji kanału Master 2\n");
+    }
+}
+
+/**
+ * @brief Przykład 5: Modyfikacja istniejącego kanału
+ */
+void Example_Modify_Existing_Channel(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== PRZYKŁAD 5: Modyfikacja kanału ===\n");
+
+    uint8_t channel = 0;
+    
+    /* Wyłącz kanał przed modyfikacją */
+    Tsi148_Master_Disable(base, channel);
+    
+    /* Zmień tylko adres bazowy */
+    Tsi148_Master_SetBaseAddr(base, channel, 0x88000000ULL);
+    
+    /* Zmień offset */
+    Tsi148_Master_SetTranslationOffset(base, channel, 0xFFFFFFFF98000000ULL);
+    
+    /* Włącz ponownie */
+    Tsi148_Master_Enable(base, channel);
+    
+    printf("✓ Kanał Master 0 zmodyfikowany\n");
+    Tsi148_Master_PrintConfig(base, channel);
+}
+
+/**
+ * @brief Główna funkcja testowa
+ */
+void Test_VME_Channels(void)
+{
+    printf("\n");
+    printf("╔══════════════════════════════════════════════════════╗\n");
+    printf("║   TEST KANAŁÓW VME MASTER I SLAVE - TSI148          ║\n");
+    printf("╚══════════════════════════════════════════════════════╝\n");
+
+    /* Pobierz wskaźnik do mapy rejestrów */
+    volatile Tsi148_CRG_t* base = Tsi148_get_Base_Address();
+    
+    if (!base) {
+        printf("✗ Błąd: Nie można uzyskać dostępu do Tsi148\n");
+        return;
+    }
+
+    printf("✓ Tsi148 wykryty i zmapowany\n");
+
+    /* Uruchom przykłady */
+    Example_Master_A32_Configuration(base);
+    Example_Slave_A32_Configuration(base);
+    Example_Master_A24_Configuration(base);
+    Example_Master_2eSST_Configuration(base);
+    Example_Modify_Existing_Channel(base);
+
+    printf("\n");
+    printf("╔══════════════════════════════════════════════════════╗\n");
+    printf("║   WSZYSTKIE TESTY ZAKOŃCZONE                         ║\n");
+    printf("╚══════════════════════════════════════════════════════╝\n");
+}
+
+/**
+ * @brief Przykład użycia w main()
+ */
+int main_vme_test(void)
+{
+    /* Najpierw zainicjalizuj urządzenie PCI */
+    volatile Tsi148_CRG_t* base = Tsi148_PCI_Device_Test();
+    
+    if (!base) {
+        printf("Błąd inicjalizacji Tsi148\n");
+        return -1;
+    }
+
+    /* Uruchom testy kanałów VME */
+    Test_VME_Channels();
+
+    return 0;
+}
