@@ -1,0 +1,179 @@
+#include "tsi148_vme_channels.h"
+#include "tsi148_pci.h"
+#include <stdio.h>
+
+/* Przykłady konfiguracji kanałów Master i Slave */
+
+void test_master_channel_configuration(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== TEST: Master Channel Configuration ===\n\n");
+
+    /* Przykład 1: Pełna konfiguracja kanału Master 0 */
+    printf("--- Przykład 1: Pełna konfiguracja Master 0 ---\n");
+    uint32_t master_attr = TSI148_OTAT_EN |           /* Włącz kanał */
+                          TSI148_OTAT_AMODE_A32 |     /* Tryb adresowania A32 */
+                          TSI148_OTAT_DBW_32 |        /* Szerokość danych D32 */
+                          TSI148_OTAT_SUP |           /* Tryb Supervisor */
+                          TSI148_OTAT_DATA;           /* Dostęp do danych */
+
+    int result = Tsi148_Setup_Master_Channel(
+        base,
+        0,                          /* Kanał 0 */
+        0x80000000ULL,             /* Adres bazowy PCI */
+        0x8FFFFFFFULL,             /* Adres końcowy PCI (256 MB) */
+        0x00000000ULL,             /* Offset VME (1:1 mapping) */
+        master_attr
+    );
+
+    if (result == 0) {
+        printf("✓ Master channel 0 configured successfully\n");
+    }
+
+    /* Przykład 2: Konfiguracja krok po kroku Master 1 */
+    printf("\n--- Przykład 2: Konfiguracja krok po kroku Master 1 ---\n");
+    
+    /* Ustaw granice */
+    Tsi148_Set_Master_Bounds(base, 1, 0x90000000ULL, 0x9FFFFFFFULL);
+    
+    /* Ustaw offset translacji */
+    Tsi148_Set_Master_Translation_Offset(base, 1, 0x10000000ULL);
+    
+    /* Ustaw atrybuty (bez włączania) */
+    uint32_t master_attr1 = TSI148_OTAT_AMODE_A24 |
+                           TSI148_OTAT_DBW_16 |
+                           TSI148_OTAT_USER |
+                           TSI148_OTAT_DATA;
+    Tsi148_Set_Master_Attributes(base, 1, master_attr1);
+    
+    /* Włącz kanał */
+    Tsi148_Enable_Master_Channel(base, 1);
+
+    /* Przykład 3: Tymczasowe wyłączenie kanału */
+    printf("\n--- Przykład 3: Wyłączenie kanału Master 1 ---\n");
+    Tsi148_Disable_Master_Channel(base, 1);
+}
+
+void test_slave_channel_configuration(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== TEST: Slave Channel Configuration ===\n\n");
+
+    /* Przykład 1: Pełna konfiguracja kanału Slave 0 */
+    printf("--- Przykład 1: Pełna konfiguracja Slave 0 ---\n");
+    uint32_t slave_attr = TSI148_ITAT_EN |           /* Włącz kanał */
+                         TSI148_ITAT_AMODE_A32 |     /* Tryb adresowania A32 */
+                         TSI148_ITAT_SUP |           /* Tryb Supervisor */
+                         TSI148_ITAT_DATA;           /* Dostęp do danych */
+
+    int result = Tsi148_Setup_Slave_Channel(
+        base,
+        0,                          /* Kanał 0 */
+        0x20000000ULL,             /* Adres bazowy VME */
+        0x2FFFFFFFULL,             /* Adres końcowy VME (256 MB) */
+        0x00000000ULL,             /* Offset PCI */
+        slave_attr
+    );
+
+    if (result == 0) {
+        printf("✓ Slave channel 0 configured successfully\n");
+    }
+
+    /* Przykład 2: Konfiguracja krok po kroku Slave 1 */
+    printf("\n--- Przykład 2: Konfiguracja krok po kroku Slave 1 ---\n");
+    
+    /* Ustaw adres bazowy */
+    Tsi148_Set_Slave_Base_Address(base, 1, 0x30000000ULL);
+    
+    /* Ustaw granice */
+    Tsi148_Set_Slave_Bounds(base, 1, 0x30000000ULL, 0x37FFFFFFULL);
+    
+    /* Ustaw offset translacji */
+    Tsi148_Set_Slave_Translation_Offset(base, 1, 0x80000000ULL);
+    
+    /* Ustaw atrybuty i włącz */
+    uint32_t slave_attr1 = TSI148_ITAT_EN |
+                          TSI148_ITAT_AMODE_A24 |
+                          TSI148_ITAT_USER |
+                          TSI148_ITAT_PGM;
+    Tsi148_Set_Slave_Attributes(base, 1, slave_attr1);
+}
+
+void test_advanced_configuration(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== TEST: Zaawansowane konfiguracje ===\n\n");
+
+    /* Przykład: Kanał Master z A64 addressing */
+    printf("--- Master z adresowaniem A64 ---\n");
+    uint32_t master_a64 = TSI148_OTAT_EN |
+                         TSI148_OTAT_AMODE_A64 |
+                         TSI148_OTAT_DBW_32 |
+                         TSI148_OTAT_SUP |
+                         TSI148_OTAT_DATA;
+
+    Tsi148_Setup_Master_Channel(
+        base,
+        2,
+        0x100000000ULL,            /* 4 GB - używamy wyższych adresów */
+        0x1FFFFFFFFULL,            /* 8 GB */
+        0x0ULL,
+        master_a64
+    );
+
+    /* Przykład: Kanał Slave z CR/CSR space */
+    printf("\n--- Slave dla CR/CSR space ---\n");
+    uint32_t slave_crcsr = TSI148_ITAT_EN |
+                          TSI148_ITAT_AMODE_A16 |
+                          TSI148_ITAT_SUP |
+                          TSI148_ITAT_DATA;
+
+    Tsi148_Setup_Slave_Channel(
+        base,
+        2,
+        0x0000ULL,
+        0xFFFFULL,
+        0x90000000ULL,
+        slave_crcsr
+    );
+}
+
+void test_error_handling(volatile Tsi148_CRG_t* base)
+{
+    printf("\n=== TEST: Obsługa błędów ===\n\n");
+
+    /* Test 1: Nieprawidłowy numer kanału */
+    printf("--- Test nieprawidłowego numeru kanału ---\n");
+    Tsi148_Setup_Master_Channel(base, 8, 0, 0x1000, 0, 0);
+
+    /* Test 2: Nieprawidłowe granice (bound <= base) */
+    printf("\n--- Test nieprawidłowych granic ---\n");
+    Tsi148_Setup_Master_Channel(base, 0, 0x80000000ULL, 0x7FFFFFFFULL, 0, 0);
+
+    /* Test 3: NULL pointer */
+    printf("\n--- Test NULL pointer ---\n");
+    Tsi148_Setup_Master_Channel(NULL, 0, 0, 0x1000, 0, 0);
+}
+
+int main(void)
+{
+    printf("========================================\n");
+    printf("TSI148 VME Channels Configuration Test\n");
+    printf("========================================\n");
+
+    /* Inicjalizacja TSI148 */
+    volatile Tsi148_CRG_t* base = Tsi148_PCI_Device_Test();
+    if (!base) {
+        printf("ERROR: TSI148 initialization failed\n");
+        return -1;
+    }
+
+    /* Uruchom testy */
+    test_master_channel_configuration(base);
+    test_slave_channel_configuration(base);
+    test_advanced_configuration(base);
+    test_error_handling(base);
+
+    printf("\n========================================\n");
+    printf("All tests completed\n");
+    printf("========================================\n");
+
+    return 0;
+}
