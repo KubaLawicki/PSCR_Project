@@ -2,6 +2,7 @@
 #include "tsi148_pci.h"
 #include <stdio.h>
 #include "test_1.h"
+#include "tsi148_interrupts.h"
 volatile Tsi148_CRG_t* base;
 int main(void)
 {
@@ -16,7 +17,8 @@ int main(void)
 
 
     /* Nowy plik korzysta z wirtualnego adresu base */
-    Tsi148_print_VENI_DEVI(base);
+//    Tsi148_print_VENI_DEVI(base);
+    Tsi148_Interrupt_Init(base);
 
     return 0;
 }
