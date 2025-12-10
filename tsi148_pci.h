@@ -7,33 +7,33 @@
 extern "C" {
 #endif
 
-    /* G³ówna inicjalizacja: mapuje pamiêæ, sprawdza ID. Zwraca 0 jak OK. */
+    /* Gï¿½ï¿½wna inicjalizacja: mapuje pamiï¿½ï¿½, sprawdza ID. Zwraca 0 jak OK. */
 	/******************************************************************************/
 	/* int Tsi148_Init(void);                                                     */
-	/* Opis: G³ówna funkcja inicjalizuj¹ca sterownik. Wyszukuje urz¹dzenie,       */
-	/* mapuje pamiêæ i weryfikuje poprawnoœæ Vendor ID (0x10E3).            	  */
-	/* Parametry wejœciowe:                                                       */
+	/* Opis: Gï¿½ï¿½wna funkcja inicjalizujï¿½ca sterownik. Wyszukuje urzï¿½dzenie,       */
+	/* mapuje pamiï¿½ï¿½ i weryfikuje poprawnoï¿½ï¿½ Vendor ID (0x10E3).            	  */
+	/* Parametry wejï¿½ciowe:                                                       */
 	/* - brak;                                                                    */
-	/* Parametry wyjœciowe:                                                       */
+	/* Parametry wyjï¿½ciowe:                                                       */
 	/* - brak;                                                                    */
-	/* Wartoœæ zwracana:                                                          */
-	/* - int – 0 w przypadku poprawnej inicjalizacji, -1 w przypadku b³êdu.       */
+	/* Wartoï¿½ï¿½ zwracana:                                                          */
+	/* - int ï¿½ 0 w przypadku poprawnej inicjalizacji, -1 w przypadku bï¿½ï¿½du.       */
 	/******************************************************************************/
     int Tsi148_Init(void);
-
-    /* Zwraca wskaŸnik do rejestrów (u¿yj tego w main po udanym Init) */
+	int Tsi148_extract_INTL(uint32_t mxla_mngn_intp_intl, uint8_t* irq_line);
+    /* Zwraca wskaï¿½nik do rejestrï¿½w (uï¿½yj tego w main po udanym Init) */
     /******************************************************************************/
     /* volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void);                      */
-    /* Opis: Pobiera wskaŸnik do zmapowanej pamiêci rejestrów (CRG). Jeœli        */
-    /* mapowanie jeszcze nie nast¹pi³o, funkcja wyszukuje urz¹dzenie na     	  */
+    /* Opis: Pobiera wskaï¿½nik do zmapowanej pamiï¿½ci rejestrï¿½w (CRG). Jeï¿½li        */
+    /* mapowanie jeszcze nie nastï¿½piï¿½o, funkcja wyszukuje urzï¿½dzenie na     	  */
     /* magistrali PCI, odczytuje BAR0 i wykonuje mmap_device_memory.        	  */
-    /* Parametry wejœciowe:                                                       */
+    /* Parametry wejï¿½ciowe:                                                       */
     /* - brak;                                                                    */
-    /* Parametry wyjœciowe:                                                       */
+    /* Parametry wyjï¿½ciowe:                                                       */
     /* - brak;                                                                    */
-    /* Wartoœæ zwracana:                                                          */
-    /* - volatile Tsi148_CRG_t* – wskaŸnik do struktury rejestrów (wirtualny)     */
-    /* lub NULL w przypadku b³êdu.                     							  */
+    /* Wartoï¿½ï¿½ zwracana:                                                          */
+    /* - volatile Tsi148_CRG_t* ï¿½ wskaï¿½nik do struktury rejestrï¿½w (wirtualny)     */
+    /* lub NULL w przypadku bï¿½ï¿½du.                     							  */
     /******************************************************************************/
     volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void);
 
