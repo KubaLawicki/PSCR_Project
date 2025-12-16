@@ -16,10 +16,11 @@
 #include <hw/pci.h>
 #include <sys/neutrino.h>
 #include <sys/mman.h>
-
+#include <pthread.h>
 #endif
 uint32_t Tsi148_Interrupt_Init();
 uint32_t interrupt_disable(uint8_t IrqLine);
 uint32_t interrupt_enable(uint8_t IrqLine);
 uint32_t Tsi148_Interrupt_Registers_Init();
+uint32_t get_interrupt();
 #endif /* TSI148_INTERRUPTS_H_ */
