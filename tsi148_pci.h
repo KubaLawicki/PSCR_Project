@@ -19,7 +19,8 @@ extern "C" {
 	/* Warto�� zwracana:                                                          */
 	/* - int � 0 w przypadku poprawnej inicjalizacji, -1 w przypadku b��du.       */
 	/******************************************************************************/
-    int Tsi148_Init(void);
+    extern uint8_t IRQLine;
+	int Tsi148_Init(void);
 	int Tsi148_extract_INTL(uint32_t mxla_mngn_intp_intl, uint8_t* irq_line);
     /* Zwraca wska�nik do rejestr�w (u�yj tego w main po udanym Init) */
     /******************************************************************************/
