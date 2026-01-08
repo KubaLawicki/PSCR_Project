@@ -1,0 +1,521 @@
+#include "vme_channels_v2.h"
+#include <stdio.h>
+
+/* ============================================================
+ * FUNKCJE POMOCNICZE
+ * ============================================================ */
+
+static int validate_master_channel(uint8_t channel)
+{
+    if (channel > 7) {
+        printf("ERROR: Invalid Master channel %u (must be 0-7)\n", channel);
+        return -1;
+    }
+    return 0;
+}
+
+static int validate_slave_channel(uint8_t channel)
+{
+    if (channel > 7) {
+        printf("ERROR: Invalid Slave channel %u (must be 0-7)\n", channel);
+        return -1;
+    }
+    return 0;
+}
+
+static int validate_base_pointer(volatile Tsi148_CRG_t* base)
+{
+    if (!base) {
+        printf("ERROR: TSI148 base pointer is NULL\n");
+        return -1;
+    }
+    return 0;
+}
+
+/* ============================================================
+ * IMPLEMENTACJA KANAŁÓW MASTER (OUTBOUND)
+ * ============================================================ */
+
+int Tsi148_Setup_Master_Channel(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint64_t pci_base_addr,
+    uint64_t pci_bound_addr,
+    uint64_t vme_offset,
+    uint32_t attributes)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_master_channel(channel) != 0) return -1;
+
+    if (pci_bound_addr <= pci_base_addr) {
+        printf("ERROR: Master channel %u - bound address must be > base address\n", channel);
+        return -1;
+    }
+
+    volatile Tsi148_Outbound_t* ot = &base->lcsr.OT[channel];
+
+    printf("\n=== Configuring Master Channel %u ===\n", channel);
+
+    /* Najpierw wyłącz kanał */
+    ot->OTAT = attributes & ~TSI148_OTAT_EN;
+    printf("Step 1: Channel disabled\n");
+
+    /* Ustaw adres bazowy PCI (OTSAU, OTSAL) */
+    ot->OTSAU = (uint32_t)(pci_base_addr >> 32);
+    ot->OTSAL = (uint32_t)(pci_base_addr & 0xFFFF0000UL);  /* Tylko bity 31:16 */
+    printf("Step 2: PCI base address set\n");
+    printf("  OTSAU = 0x%08X\n", ot->OTSAU);
+    printf("  OTSAL = 0x%08X\n", ot->OTSAL);
+
+    /* Ustaw adres końcowy PCI (OTEAU, OTEAL) */
+    ot->OTEAU = (uint32_t)(pci_bound_addr >> 32);
+    ot->OTEAL = (uint32_t)(pci_bound_addr & 0xFFFF0000UL);  /* Tylko bity 31:16 */
+    printf("Step 3: PCI bound address set\n");
+    printf("  OTEAU = 0x%08X\n", ot->OTEAU);
+    printf("  OTEAL = 0x%08X\n", ot->OTEAL);
+
+    /* Ustaw offset translacji do VME (OTOFU, OTOFL) */
+    ot->OTOFU = (uint32_t)(vme_offset >> 32);
+    ot->OTOFL = (uint32_t)(vme_offset & 0xFFFF0000UL);  /* Tylko bity 31:16 */
+    printf("Step 4: Translation offset set\n");
+    printf("  OTOFU = 0x%08X\n", ot->OTOFU);
+    printf("  OTOFL = 0x%08X\n", ot->OTOFL);
+
+    /* Wyzeruj Byte Swap (OTBS) */
+    ot->OTBS = 0;
+    printf("Step 5: Byte swap disabled (OTBS = 0)\n");
+
+    /* Ustaw atrybuty (OTAT) */
+    ot->OTAT = attributes;
+    printf("Step 6: Attributes set\n");
+    printf("  OTAT = 0x%08X %s\n", attributes,
+           (attributes & TSI148_OTAT_EN) ? "(ENABLED)" : "(DISABLED)");
+
+    printf("\nMaster channel %u summary:\n", channel);
+    printf("  PCI range:      0x%016llX - 0x%016llX\n",
+           (unsigned long long)pci_base_addr,
+           (unsigned long long)pci_bound_addr);
+    printf("  VME offset:     0x%016llX\n", (unsigned long long)vme_offset);
+    printf("  VME base:       0x%016llX\n", 
+           (unsigned long long)(pci_base_addr + vme_offset));
+    printf("  Address mode:   A%s\n", 
+           (attributes & 0xF) == 0 ? "16" :
+           (attributes & 0xF) == 1 ? "24" :
+           (attributes & 0xF) == 2 ? "32" : "64");
+    printf("  Data width:     %s-bit\n",
+           (attributes & TSI148_OTAT_DBW_32) ? "32" : "16");
+    printf("  Access type:    %s %s\n",
+           (attributes & TSI148_OTAT_SUP) ? "Supervisor" : "User",
+           (attributes & TSI148_OTAT_PGM) ? "Program" : "Data");
+    printf("====================================\n\n");
+
+    return 0;
+}
+
+int Tsi148_Set_Master_Base_Address(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint64_t pci_addr)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_master_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Outbound_t* ot = &base->lcsr.OT[channel];
+
+    ot->OTSAU = (uint32_t)(pci_addr >> 32);
+    ot->OTSAL = (uint32_t)(pci_addr & 0xFFFF0000UL);
+
+    printf("Master channel %u base address set to 0x%016llX\n",
+           channel, (unsigned long long)pci_addr);
+
+    return 0;
+}
+
+int Tsi148_Set_Master_Bounds(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint64_t pci_base,
+    uint64_t pci_bound)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_master_channel(channel) != 0) return -1;
+
+    if (pci_bound <= pci_base) {
+        printf("ERROR: Master channel %u - bound address must be > base address\n", channel);
+        return -1;
+    }
+
+    volatile Tsi148_Outbound_t* ot = &base->lcsr.OT[channel];
+
+    ot->OTSAU = (uint32_t)(pci_base >> 32);
+    ot->OTSAL = (uint32_t)(pci_base & 0xFFFF0000UL);
+    ot->OTEAU = (uint32_t)(pci_bound >> 32);
+    ot->OTEAL = (uint32_t)(pci_bound & 0xFFFF0000UL);
+
+    printf("Master channel %u bounds set: 0x%016llX - 0x%016llX\n",
+           channel,
+           (unsigned long long)pci_base,
+           (unsigned long long)pci_bound);
+
+    return 0;
+}
+
+int Tsi148_Set_Master_Translation_Offset(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint64_t offset)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_master_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Outbound_t* ot = &base->lcsr.OT[channel];
+
+    ot->OTOFU = (uint32_t)(offset >> 32);
+    ot->OTOFL = (uint32_t)(offset & 0xFFFF0000UL);
+
+    printf("Master channel %u translation offset set to 0x%016llX\n",
+           channel, (unsigned long long)offset);
+
+    return 0;
+}
+
+int Tsi148_Set_Master_Attributes(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint32_t attributes)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_master_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Outbound_t* ot = &base->lcsr.OT[channel];
+
+    ot->OTAT = attributes;
+
+    printf("Master channel %u attributes set to 0x%08X %s\n",
+           channel, attributes,
+           (attributes & TSI148_OTAT_EN) ? "(ENABLED)" : "(DISABLED)");
+
+    return 0;
+}
+
+int Tsi148_Enable_Master_Channel(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_master_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Outbound_t* ot = &base->lcsr.OT[channel];
+
+    ot->OTAT |= TSI148_OTAT_EN;
+
+    printf("Master channel %u ENABLED (OTAT = 0x%08X)\n", channel, ot->OTAT);
+
+    return 0;
+}
+
+int Tsi148_Disable_Master_Channel(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_master_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Outbound_t* ot = &base->lcsr.OT[channel];
+
+    ot->OTAT &= ~TSI148_OTAT_EN;
+
+    printf("Master channel %u DISABLED (OTAT = 0x%08X)\n", channel, ot->OTAT);
+
+    return 0;
+}
+
+void Tsi148_Show_Master_Channel(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel)
+{
+    if (validate_base_pointer(base) != 0) return;
+    if (validate_master_channel(channel) != 0) return;
+
+    volatile Tsi148_Outbound_t* ot = &base->lcsr.OT[channel];
+
+    uint64_t pci_start = ((uint64_t)ot->OTSAU << 32) | (uint64_t)ot->OTSAL;
+    uint64_t pci_end = ((uint64_t)ot->OTEAU << 32) | (uint64_t)ot->OTEAL;
+    uint64_t offset = ((uint64_t)ot->OTOFU << 32) | (uint64_t)ot->OTOFL;
+    uint32_t otat = ot->OTAT;
+    uint32_t otbs = ot->OTBS;
+
+    printf("\n╔════════════════════════════════════════════════════════╗\n");
+    printf("║  Master Channel %u Configuration                       ║\n", channel);
+    printf("╚════════════════════════════════════════════════════════╝\n");
+    printf("Status:         %s\n", (otat & TSI148_OTAT_EN) ? "ENABLED" : "DISABLED");
+    printf("\n--- Register Values ---\n");
+    printf("OTSAU:          0x%08X\n", ot->OTSAU);
+    printf("OTSAL:          0x%08X\n", ot->OTSAL);
+    printf("OTEAU:          0x%08X\n", ot->OTEAU);
+    printf("OTEAL:          0x%08X\n", ot->OTEAL);
+    printf("OTOFU:          0x%08X\n", ot->OTOFU);
+    printf("OTOFL:          0x%08X\n", ot->OTOFL);
+    printf("OTBS:           0x%08X\n", otbs);
+    printf("OTAT:           0x%08X\n", otat);
+    printf("\n--- Address Translation ---\n");
+    printf("PCI Range:      0x%016llX - 0x%016llX\n",
+           (unsigned long long)pci_start, (unsigned long long)pci_end);
+    printf("PCI Size:       %llu bytes (%.2f MB)\n",
+           (unsigned long long)(pci_end - pci_start + 1),
+           (double)(pci_end - pci_start + 1) / (1024.0 * 1024.0));
+    printf("Translation:    0x%016llX\n", (unsigned long long)offset);
+    printf("VME Base:       0x%016llX\n", (unsigned long long)(pci_start + offset));
+    printf("\n--- VME Attributes ---\n");
+    printf("Address Mode:   A%s\n", 
+           (otat & 0xF) == 0 ? "16" :
+           (otat & 0xF) == 1 ? "24" :
+           (otat & 0xF) == 2 ? "32" : "64");
+    printf("Data Width:     %s-bit\n",
+           (otat & TSI148_OTAT_DBW_32) ? "32" : "16");
+    printf("Transfer Mode:  %s\n",
+           ((otat >> 8) & 0x7) == 0 ? "SCT" :
+           ((otat >> 8) & 0x7) == 1 ? "BLT" :
+           ((otat >> 8) & 0x7) == 2 ? "MBLT" :
+           ((otat >> 8) & 0x7) == 3 ? "2eVME" :
+           ((otat >> 8) & 0x7) == 4 ? "2eSST" : "Unknown");
+    printf("Access Type:    %s %s\n",
+           (otat & TSI148_OTAT_SUP) ? "Supervisor" : "User",
+           (otat & TSI148_OTAT_PGM) ? "Program" : "Data");
+    printf("Prefetch:       %s\n",
+           (otat & TSI148_OTAT_MRPFD) ? "Disabled" : "Enabled");
+    printf("════════════════════════════════════════════════════════\n\n");
+}
+
+/* ============================================================
+ * IMPLEMENTACJA KANAŁÓW SLAVE (INBOUND)
+ * ============================================================ */
+
+int Tsi148_Setup_Slave_Channel(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint64_t vme_base_addr,
+    uint64_t vme_bound_addr,
+    uint64_t pci_offset,
+    uint32_t attributes)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_slave_channel(channel) != 0) return -1;
+
+    if (vme_bound_addr <= vme_base_addr) {
+        printf("ERROR: Slave channel %u - bound address must be > base address\n", channel);
+        return -1;
+    }
+
+    volatile Tsi148_Inbound_t* it = &base->lcsr.IT[channel];
+
+    printf("\n=== Configuring Slave Channel %u ===\n", channel);
+
+    /* Najpierw wyłącz kanał */
+    it->ITAT = attributes & ~TSI148_ITAT_EN;
+    printf("Step 1: Channel disabled\n");
+
+    /* Ustaw adres bazowy VME (ITSAU, ITSAL) */
+    it->ITSAU = (uint32_t)(vme_base_addr >> 32);
+    it->ITSAL = (uint32_t)(vme_base_addr & 0xFFFF0000UL);
+    printf("Step 2: VME base address set\n");
+    printf("  ITSAU = 0x%08X\n", it->ITSAU);
+    printf("  ITSAL = 0x%08X\n", it->ITSAL);
+
+    /* Ustaw adres końcowy VME (ITEAU, ITEAL) */
+    it->ITEAU = (uint32_t)(vme_bound_addr >> 32);
+    it->ITEAL = (uint32_t)(vme_bound_addr & 0xFFFF0000UL);
+    printf("Step 3: VME bound address set\n");
+    printf("  ITEAU = 0x%08X\n", it->ITEAU);
+    printf("  ITEAL = 0x%08X\n", it->ITEAL);
+
+    /* Ustaw offset translacji do PCI (ITOFU, ITOFL) */
+    it->ITOFU = (uint32_t)(pci_offset >> 32);
+    it->ITOFL = (uint32_t)(pci_offset & 0xFFFF0000UL);
+    printf("Step 4: Translation offset set\n");
+    printf("  ITOFU = 0x%08X\n", it->ITOFU);
+    printf("  ITOFL = 0x%08X\n", it->ITOFL);
+
+    /* Ustaw atrybuty (ITAT) */
+    it->ITAT = attributes;
+    printf("Step 5: Attributes set\n");
+    printf("  ITAT = 0x%08X %s\n", attributes,
+           (attributes & TSI148_ITAT_EN) ? "(ENABLED)" : "(DISABLED)");
+
+    printf("\nSlave channel %u summary:\n", channel);
+    printf("  VME range:      0x%016llX - 0x%016llX\n",
+           (unsigned long long)vme_base_addr,
+           (unsigned long long)vme_bound_addr);
+    printf("  PCI offset:     0x%016llX\n", (unsigned long long)pci_offset);
+    printf("  PCI base:       0x%016llX\n", 
+           (unsigned long long)(vme_base_addr + pci_offset));
+    printf("====================================\n\n");
+
+    return 0;
+}
+
+int Tsi148_Set_Slave_Base_Address(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint64_t vme_addr)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_slave_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Inbound_t* it = &base->lcsr.IT[channel];
+
+    it->ITSAU = (uint32_t)(vme_addr >> 32);
+    it->ITSAL = (uint32_t)(vme_addr & 0xFFFF0000UL);
+
+    printf("Slave channel %u base address set to 0x%016llX\n",
+           channel, (unsigned long long)vme_addr);
+
+    return 0;
+}
+
+int Tsi148_Set_Slave_Bounds(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint64_t vme_base,
+    uint64_t vme_bound)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_slave_channel(channel) != 0) return -1;
+
+    if (vme_bound <= vme_base) {
+        printf("ERROR: Slave channel %u - bound address must be > base address\n", channel);
+        return -1;
+    }
+
+    volatile Tsi148_Inbound_t* it = &base->lcsr.IT[channel];
+
+    it->ITSAU = (uint32_t)(vme_base >> 32);
+    it->ITSAL = (uint32_t)(vme_base & 0xFFFF0000UL);
+    it->ITEAU = (uint32_t)(vme_bound >> 32);
+    it->ITEAL = (uint32_t)(vme_bound & 0xFFFF0000UL);
+
+    printf("Slave channel %u bounds set: 0x%016llX - 0x%016llX\n",
+           channel,
+           (unsigned long long)vme_base,
+           (unsigned long long)vme_bound);
+
+    return 0;
+}
+
+int Tsi148_Set_Slave_Translation_Offset(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint64_t offset)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_slave_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Inbound_t* it = &base->lcsr.IT[channel];
+
+    it->ITOFU = (uint32_t)(offset >> 32);
+    it->ITOFL = (uint32_t)(offset & 0xFFFF0000UL);
+
+    printf("Slave channel %u translation offset set to 0x%016llX\n",
+           channel, (unsigned long long)offset);
+
+    return 0;
+}
+
+int Tsi148_Set_Slave_Attributes(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel,
+    uint32_t attributes)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_slave_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Inbound_t* it = &base->lcsr.IT[channel];
+
+    it->ITAT = attributes;
+
+    printf("Slave channel %u attributes set to 0x%08X %s\n",
+           channel, attributes,
+           (attributes & TSI148_ITAT_EN) ? "(ENABLED)" : "(DISABLED)");
+
+    return 0;
+}
+
+int Tsi148_Enable_Slave_Channel(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_slave_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Inbound_t* it = &base->lcsr.IT[channel];
+
+    it->ITAT |= TSI148_ITAT_EN;
+
+    printf("Slave channel %u ENABLED (ITAT = 0x%08X)\n", channel, it->ITAT);
+
+    return 0;
+}
+
+int Tsi148_Disable_Slave_Channel(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel)
+{
+    if (validate_base_pointer(base) != 0) return -1;
+    if (validate_slave_channel(channel) != 0) return -1;
+
+    volatile Tsi148_Inbound_t* it = &base->lcsr.IT[channel];
+
+    it->ITAT &= ~TSI148_ITAT_EN;
+
+    printf("Slave channel %u DISABLED (ITAT = 0x%08X)\n", channel, it->ITAT);
+
+    return 0;
+}
+
+void Tsi148_Show_Slave_Channel(
+    volatile Tsi148_CRG_t* base,
+    uint8_t channel)
+{
+    if (validate_base_pointer(base) != 0) return;
+    if (validate_slave_channel(channel) != 0) return;
+
+    volatile Tsi148_Inbound_t* it = &base->lcsr.IT[channel];
+
+    uint64_t vme_start = ((uint64_t)it->ITSAU << 32) | (uint64_t)it->ITSAL;
+    uint64_t vme_end = ((uint64_t)it->ITEAU << 32) | (uint64_t)it->ITEAL;
+    uint64_t offset = ((uint64_t)it->ITOFU << 32) | (uint64_t)it->ITOFL;
+    uint32_t itat = it->ITAT;
+
+    printf("\n╔════════════════════════════════════════════════════════╗\n");
+    printf("║  Slave Channel %u Configuration                        ║\n", channel);
+    printf("╚════════════════════════════════════════════════════════╝\n");
+    printf("Status:         %s\n", (itat & TSI148_ITAT_EN) ? "ENABLED" : "DISABLED");
+    printf("\n--- Register Values ---\n");
+    printf("ITSAU:          0x%08X\n", it->ITSAU);
+    printf("ITSAL:          0x%08X\n", it->ITSAL);
+    printf("ITEAU:          0x%08X\n", it->ITEAU);
+    printf("ITEAL:          0x%08X\n", it->ITEAL);
+    printf("ITOFU:          0x%08X\n", it->ITOFU);
+    printf("ITOFL:          0x%08X\n", it->ITOFL);
+    printf("ITAT:           0x%08X\n", itat);
+    printf("\n--- Address Translation ---\n");
+    printf("VME Range:      0x%016llX - 0x%016llX\n",
+           (unsigned long long)vme_start, (unsigned long long)vme_end);
+    printf("VME Size:       %llu bytes (%.2f MB)\n",
+           (unsigned long long)(vme_end - vme_start + 1),
+           (double)(vme_end - vme_start + 1) / (1024.0 * 1024.0));
+    printf("Translation:    0x%016llX\n", (unsigned long long)offset);
+    printf("PCI Base:       0x%016llX\n", (unsigned long long)(vme_start + offset));
+    printf("\n--- VME Attributes ---\n");
+    printf("Address Space:  A%s\n",
+           ((itat >> 4) & 0x7) == 0 ? "16" :
+           ((itat >> 4) & 0x7) == 1 ? "24" :
+           ((itat >> 4) & 0x7) == 2 ? "32" : "64");
+    printf("Data Access:    %s\n", (itat & TSI148_ITAT_DATA) ? "YES" : "NO");
+    printf("Program Access: %s\n", (itat & TSI148_ITAT_PGM) ? "YES" : "NO");
+    printf("User Access:    %s\n", (itat & TSI148_ITAT_USER) ? "YES" : "NO");
+    printf("Supervisor:     %s\n", (itat & TSI148_ITAT_SUP) ? "YES" : "NO");
+    printf("BLT:            %s\n", (itat & TSI148_ITAT_BLT) ? "YES" : "NO");
+    printf("MBLT:           %s\n", (itat & TSI148_ITAT_MBLT) ? "YES" : "NO");
+    printf("════════════════════════════════════════════════════════\n\n");
+}
