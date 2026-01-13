@@ -14,19 +14,19 @@
 static uint64_t g_bar0_phys = 0;   //adres fizyczny
 #endif
 
-/* ---------------- 1) baza rejestrï¿½w ---------------- */
+/* ---------------- 1) baza rejestrów ---------------- */
 /******************************************************************************/
 /* volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void);                      */
-/* Opis: Pobiera wskaï¿½nik do zmapowanej pamiï¿½ci rejestrï¿½w (CRG). Jeï¿½li        */
-/* mapowanie jeszcze nie nastï¿½piï¿½o, funkcja wyszukuje urzï¿½dzenie na     	  */
+/* Opis: Pobiera wskaŸnik do zmapowanej pamiêci rejestrów (CRG). Jeœli        */
+/* mapowanie jeszcze nie nast¹pi³o, funkcja wyszukuje urz¹dzenie na     	  */
 /* magistrali PCI, odczytuje BAR0 i wykonuje mmap_device_memory.        	  */
-/* Parametry wejï¿½ciowe:                                                       */
+/* Parametry wejœciowe:                                                       */
 /* - brak;                                                                    */
-/* Parametry wyjï¿½ciowe:                                                       */
+/* Parametry wyjœciowe:                                                       */
 /* - brak;                                                                    */
-/* Wartoï¿½ï¿½ zwracana:                                                          */
-/* - volatile Tsi148_CRG_t* ï¿½ wskaï¿½nik do struktury rejestrï¿½w (wirtualny)     */
-/* lub NULL w przypadku bï¿½ï¿½du.                     							  */
+/* Wartoœæ zwracana:                                                          */
+/* - volatile Tsi148_CRG_t* – wskaŸnik do struktury rejestrów (wirtualny)     */
+/* lub NULL w przypadku b³êdu.                     							  */
 /******************************************************************************/
 uint8_t IRQLine =0;
 volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
@@ -51,7 +51,7 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
     info.VendorId = 0x10E3; /* TSI148_VID */
     info.DeviceId = 0x0148; /* TSI148_DID */
 
-    /* przyï¿½ï¿½czamy siï¿½ do menedï¿½era PCI */
+    /* przy³¹czamy siê do mened¿era PCI */
     pci_hdl = pci_attach(0);
     if (pci_hdl < 0) {
         printf("TSI148: pci_attach() failed\n");
@@ -115,14 +115,14 @@ volatile Tsi148_CRG_t* Tsi148_get_Base_Address(void)
 
 /******************************************************************************/
 /* int Tsi148_extract_INTL(uint32_t, uint8_t*);                               */
-/* Opis: Funkcja pomocnicza wyciï¿½gajï¿½ca numer linii przerwaï¿½ (INTL) z         */
-/* surowej wartoï¿½ci rejestru MXLA_MNGN_INTP_INTL.                       	  */
-/* Parametry wejï¿½ciowe:                                                       */
-/* - uint32_t mxla_val ï¿½ wartoï¿½ï¿½ odczytana z rejestru 0x3C;                   */
-/* Parametry wyjï¿½ciowe:                                                       */
-/* - uint8_t* irq_line ï¿½ wskaï¿½nik, pod ktï¿½ry zostanie wpisany numer IRQ;      */
-/* Wartoï¿½ï¿½ zwracana:                                                          */
-/* - int ï¿½ 0 w przypadku sukcesu;                                             */
+/* Opis: Funkcja pomocnicza wyci¹gaj¹ca numer linii przerwañ (INTL) z         */
+/* surowej wartoœci rejestru MXLA_MNGN_INTP_INTL.                       	  */
+/* Parametry wejœciowe:                                                       */
+/* - uint32_t mxla_val – wartoœæ odczytana z rejestru 0x3C;                   */
+/* Parametry wyjœciowe:                                                       */
+/* - uint8_t* irq_line – wskaŸnik, pod który zostanie wpisany numer IRQ;      */
+/* Wartoœæ zwracana:                                                          */
+/* - int – 0 w przypadku sukcesu;                                             */
 /******************************************************************************/
 
 int Tsi148_extract_INTL(uint32_t mxla_mngn_intp_intl, uint8_t* irq_line)
@@ -136,15 +136,15 @@ int Tsi148_extract_INTL(uint32_t mxla_mngn_intp_intl, uint8_t* irq_line)
 
 /******************************************************************************/
 /* int Tsi148_read_BaseAddr_and_Irq(uint64_t*, uint8_t*);                     */
-/* Opis: Odczytuje fizyczny adres bazowy (BAR0) oraz liniï¿½ przerwaï¿½ (IRQ)     */
-/* korzystajï¿½c z wczeï¿½niej zainicjalizowanych struktur.                 	  */
-/* Parametry wejï¿½ciowe:                                                       */
+/* Opis: Odczytuje fizyczny adres bazowy (BAR0) oraz liniê przerwañ (IRQ)     */
+/* korzystaj¹c z wczeœniej zainicjalizowanych struktur.                 	  */
+/* Parametry wejœciowe:                                                       */
 /* - brak (korzysta ze zmiennych statycznych/globalnych);                     */
-/* Parametry wyjï¿½ciowe:                                                       */
-/* - uint64_t* bar0_phys ï¿½ fizyczny adres mostka (BAR0);                      */
-/* - uint8_t* irq_line ï¿½ numer linii przerwania;                              */
-/* Wartoï¿½ï¿½ zwracana:                                                          */
-/* - int ï¿½ 0 gdy sukces, -1 gdy brak dostï¿½pu do adresu bazowego;              */
+/* Parametry wyjœciowe:                                                       */
+/* - uint64_t* bar0_phys – fizyczny adres mostka (BAR0);                      */
+/* - uint8_t* irq_line – numer linii przerwania;                              */
+/* Wartoœæ zwracana:                                                          */
+/* - int – 0 gdy sukces, -1 gdy brak dostêpu do adresu bazowego;              */
 /******************************************************************************/
 
 int Tsi148_read_BaseAddr_and_Irq(uint64_t* bar0_phys, uint8_t* irq_line)
@@ -155,9 +155,9 @@ int Tsi148_read_BaseAddr_and_Irq(uint64_t* bar0_phys, uint8_t* irq_line)
         printf("TSI148: base address unavailable (mapping failed)\n");
         return -1;
     }
-    /* Pola zgodnie z mapï¿½ rejestrï¿½w (PCFS):
+    /* Pola zgodnie z map¹ rejestrów (PCFS):
        - MBARL (0x10), MBARU (0x14)
-       - MXLA_MNGN_INTP_INTL (0x3C) ï¿½ INTL w bajcie [7:0] */
+       - MXLA_MNGN_INTP_INTL (0x3C) – INTL w bajcie [7:0] */
     if (bar0_phys)
         *bar0_phys = g_bar0_phys;    //policzony rejestr
     //printf("%f",bar0_phys);
@@ -170,18 +170,18 @@ int Tsi148_read_BaseAddr_and_Irq(uint64_t* bar0_phys, uint8_t* irq_line)
 
 /******************************************************************************/
 /* int Tsi148_Init(void);                                                     */
-/* Opis: Gï¿½ï¿½wna funkcja inicjalizujï¿½ca sterownik. Wyszukuje urzï¿½dzenie,       */
-/* mapuje pamiï¿½ï¿½ i weryfikuje poprawnoï¿½ï¿½ Vendor ID (0x10E3).            	  */
-/* Parametry wejï¿½ciowe:                                                       */
+/* Opis: G³ówna funkcja inicjalizuj¹ca sterownik. Wyszukuje urz¹dzenie,       */
+/* mapuje pamiêæ i weryfikuje poprawnoœæ Vendor ID (0x10E3).            	  */
+/* Parametry wejœciowe:                                                       */
 /* - brak;                                                                    */
-/* Parametry wyjï¿½ciowe:                                                       */
+/* Parametry wyjœciowe:                                                       */
 /* - brak;                                                                    */
-/* Wartoï¿½ï¿½ zwracana:                                                          */
-/* - int ï¿½ 0 w przypadku poprawnej inicjalizacji, -1 w przypadku bï¿½ï¿½du.       */
+/* Wartoœæ zwracana:                                                          */
+/* - int – 0 w przypadku poprawnej inicjalizacji, -1 w przypadku b³êdu.       */
 /******************************************************************************/
 
 int Tsi148_Init(void) {
-    // 1. Prï¿½ba pobrania adresu bazowego (to mapuje pamiï¿½ï¿½ i szuka PCI)
+    // 1. Próba pobrania adresu bazowego (to mapuje pamiêæ i szuka PCI)
     volatile Tsi148_CRG_t* ptr = Tsi148_get_Base_Address();
 
     if (ptr == NULL) {
@@ -194,7 +194,7 @@ int Tsi148_Init(void) {
          printf("TSI148 ERROR: Invalid Vendor ID read from hardware!\n");
          return -1;
     }
-    Tsi148_extract_INTL(ptr->pcfs.MXLA_MNGN_INTP_INTL,&IRQLine);
+    Tsi148_extract_INTL(base->pcfs.MXLA_MNGN_INTP_INTL,&IRQLine);
     printf("TSI148 Initialized. Base: %p, VendorID: 0x%04X\n", (void*)ptr, ptr->pcfs.DEVI_VENI & 0xFFFF);
     return 0; // Sukces
 }

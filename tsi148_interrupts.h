@@ -18,9 +18,9 @@
 #include <sys/mman.h>
 #include <pthread.h>
 #endif
+//This function need to be called in main, after Tsi148_Init()
 uint32_t Tsi148_Interrupt_Init();
 uint32_t interrupt_disable(uint8_t IrqLine);
 uint32_t interrupt_enable(uint8_t IrqLine);
-uint32_t Tsi148_Interrupt_Registers_Init();
 uint32_t get_interrupt();
 #endif /* TSI148_INTERRUPTS_H_ */

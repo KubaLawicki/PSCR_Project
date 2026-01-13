@@ -4,21 +4,20 @@
 #include "test_1.h"
 #include "tsi148_interrupts.h"
 volatile Tsi148_CRG_t* base;
-int main(void)
-{
+int main(void) {
 	if (Tsi148_Init() != 0) {
-	        return -1; // Bï¿½ï¿½d, wychodzimy
-	    }
-    printf("System ready for work.\n");
+		return -1; // B³¹d, wychodzimy
+	}
+	if (Tsi148_Interrupt_Init() != 0) {
+		return -1; // B³¹d, wychodzimy
+	}
+	printf("System ready for work.\n");
+
+	// Wywo³anie waszych funkcji - powodzenia chopaki :)
 
 
-	    // Wywoï¿½anie waszych funkcji - powodzenia chopaki :)
-
-
-
-    /* Nowy plik korzysta z wirtualnego adresu base */
-//    Tsi148_print_VENI_DEVI(base);
-    Tsi148_Interrupt_Init();
-
-    return 0;
+	while (1) {
+		// Wywo³anie waszych funkcji - powodzenia chopaki :)
+	}
+	return 0;
 }
