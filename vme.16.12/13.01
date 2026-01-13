@@ -1,0 +1,271 @@
+#pragma once
+#include <stdint.h>
+#include "tsi148_regs.h"
+
+#ifdef __cplusplus
+extern "C" {
+    #endif
+
+    /* ============================================================
+     * MASTER CHANNELS (OUTBOUND) - PCI to VME translation
+      * ============================================================ */
+
+      /**
+       * @brief Configure Master channel (Outbound Translation)
+        * @param base Pointer to TSI148 register map
+         * @param channel Channel number (0-7)
+          * @param pci_base_addr Base address in PCI space (64-bit)
+           * @param pci_bound_addr End address in PCI space (64-bit)
+            * @param vme_offset Translation offset to VME bus (64-bit)
+             * @param attributes Channel attributes (VME addressing mode, data width, etc.)
+              * @return 0 on success, <0 on error
+               */
+               int Tsi148_Setup_Master_Channel(
+                       volatile Tsi148_CRG_t* base,
+                           uint8_t channel,
+                               uint64_t pci_base_addr,
+                                   uint64_t pci_bound_addr,
+                                       uint64_t vme_offset,
+                                           uint32_t attributes
+               );
+
+               /**
+                * @brief Set base address for Master channel
+                 * @param base Pointer to TSI148 register map
+                  * @param channel Channel number (0-7)
+                   * @param pci_addr Base address in PCI space (64-bit)
+                    * @return 0 on success, <0 on error
+                     */
+                     int Tsi148_Set_Master_Base_Address(
+                             volatile Tsi148_CRG_t* base,
+                                 uint8_t channel,
+                                     uint64_t pci_addr
+                     );
+
+                     /**
+                      * @brief Set bounds for Master channel
+                       * @param base Pointer to TSI148 register map
+                        * @param channel Channel number (0-7)
+                         * @param pci_base Start address (64-bit)
+                          * @param pci_bound End address (64-bit)
+                           * @return 0 on success, <0 on error
+                            */
+                            int Tsi148_Set_Master_Bounds(
+                                    volatile Tsi148_CRG_t* base,
+                                        uint8_t channel,
+                                            uint64_t pci_base,
+                                                uint64_t pci_bound
+                            );
+
+                            /**
+                             * @brief Set PCI->VME translation offset for Master channel
+                              * @param base Pointer to TSI148 register map
+                               * @param channel Channel number (0-7)
+                                * @param offset Translation offset (64-bit)
+                                 * @return 0 on success, <0 on error
+                                  */
+                                  int Tsi148_Set_Master_Translation_Offset(
+                                          volatile Tsi148_CRG_t* base,
+                                              uint8_t channel,
+                                                  uint64_t offset
+                                  );
+
+                                  /**
+                                   * @brief Set control parameters for Master channel
+                                    * @param base Pointer to TSI148 register map
+                                     * @param channel Channel number (0-7)
+                                      * @param attributes Attributes (enable, VME mode, data width)
+                                       * @return 0 on success, <0 on error
+                                        */
+                                        int Tsi148_Set_Master_Attributes(
+                                                volatile Tsi148_CRG_t* base,
+                                                    uint8_t channel,
+                                                        uint32_t attributes
+                                        );
+
+                                        /**
+                                         * @brief Enable Master channel
+                                          * @param base Pointer to TSI148 register map
+                                           * @param channel Channel number (0-7)
+                                            * @return 0 on success, <0 on error
+                                             */
+                                             int Tsi148_Enable_Master_Channel(
+                                                     volatile Tsi148_CRG_t* base,
+                                                         uint8_t channel
+                                             );
+
+                                             /**
+                                              * @brief Disable Master channel
+                                               * @param base Pointer to TSI148 register map
+                                                * @param channel Channel number (0-7)
+                                                 * @return 0 on success, <0 on error
+                                                  */
+                                                  int Tsi148_Disable_Master_Channel(
+                                                          volatile Tsi148_CRG_t* base,
+                                                              uint8_t channel
+                                                  );
+
+                                                  /* ============================================================
+                                                   * SLAVE CHANNELS (INBOUND) - VME to PCI translation
+                                                    * ============================================================ */
+
+                                                    /**
+                                                     * @brief Configure Slave channel (Inbound Translation)
+                                                      * @param base Pointer to TSI148 register map
+                                                       * @param channel Channel number (0-7)
+                                                        * @param vme_base_addr Base address in VME space (64-bit)
+                                                         * @param vme_bound_addr End address in VME space (64-bit)
+                                                          * @param pci_offset Translation offset to PCI bus (64-bit)
+                                                           * @param attributes Channel attributes
+                                                            * @return 0 on success, <0 on error
+                                                             */
+                                                             int Tsi148_Setup_Slave_Channel(
+                                                                     volatile Tsi148_CRG_t* base,
+                                                                         uint8_t channel,
+                                                                             uint64_t vme_base_addr,
+                                                                                 uint64_t vme_bound_addr,
+                                                                                     uint64_t pci_offset,
+                                                                                         uint32_t attributes
+                                                             );
+
+                                                             /**
+                                                              * @brief Set base address for Slave channel
+                                                               * @param base Pointer to TSI148 register map
+                                                                * @param channel Channel number (0-7)
+                                                                 * @param vme_addr Base address in VME space (64-bit)
+                                                                  * @return 0 on success, <0 on error
+                                                                   */
+                                                                   int Tsi148_Set_Slave_Base_Address(
+                                                                           volatile Tsi148_CRG_t* base,
+                                                                               uint8_t channel,
+                                                                                   uint64_t vme_addr
+                                                                   );
+
+                                                                   /**
+                                                                    * @brief Set bounds for Slave channel
+                                                                     * @param base Pointer to TSI148 register map
+                                                                      * @param channel Channel number (0-7)
+                                                                       * @param vme_base Start VME address (64-bit)
+                                                                        * @param vme_bound End VME address (64-bit)
+                                                                         * @return 0 on success, <0 on error
+                                                                          */
+                                                                          int Tsi148_Set_Slave_Bounds(
+                                                                                  volatile Tsi148_CRG_t* base,
+                                                                                      uint8_t channel,
+                                                                                          uint64_t vme_base,
+                                                                                              uint64_t vme_bound
+                                                                          );
+
+                                                                          /**
+                                                                           * @brief Set VME->PCI translation offset for Slave channel
+                                                                            * @param base Pointer to TSI148 register map
+                                                                             * @param channel Channel number (0-7)
+                                                                              * @param offset Translation offset (64-bit)
+                                                                               * @return 0 on success, <0 on error
+                                                                                */
+                                                                                int Tsi148_Set_Slave_Translation_Offset(
+                                                                                        volatile Tsi148_CRG_t* base,
+                                                                                            uint8_t channel,
+                                                                                                uint64_t offset
+                                                                                );
+
+                                                                                /**
+                                                                                 * @brief Set control parameters for Slave channel
+                                                                                  * @param base Pointer to TSI148 register map
+                                                                                   * @param channel Channel number (0-7)
+                                                                                    * @param attributes Attributes (enable, VME mode, etc.)
+                                                                                     * @return 0 on success, <0 on error
+                                                                                      */
+                                                                                      int Tsi148_Set_Slave_Attributes(
+                                                                                              volatile Tsi148_CRG_t* base,
+                                                                                                  uint8_t channel,
+                                                                                                      uint32_t attributes
+                                                                                      );
+
+                                                                                      /**
+                                                                                       * @brief Enable Slave channel
+                                                                                        * @param base Pointer to TSI148 register map
+                                                                                         * @param channel Channel number (0-7)
+                                                                                          * @return 0 on success, <0 on error
+                                                                                           */
+                                                                                           int Tsi148_Enable_Slave_Channel(
+                                                                                                   volatile Tsi148_CRG_t* base,
+                                                                                                       uint8_t channel
+                                                                                           );
+
+                                                                                           /**
+                                                                                            * @brief Disable Slave channel
+                                                                                             * @param base Pointer to TSI148 register map
+                                                                                              * @param channel Channel number (0-7)
+                                                                                               * @return 0 on success, <0 on error
+                                                                                                */
+                                                                                                int Tsi148_Disable_Slave_Channel(
+                                                                                                        volatile Tsi148_CRG_t* base,
+                                                                                                            uint8_t channel
+                                                                                                );
+
+                                                                                                /* ============================================================
+                                                                                                 * ATTRIBUTE BIT DEFINITIONS
+                                                                                                  * ============================================================ */
+
+                                                                                                  /* OTAT (Outbound Translation Attributes) bits */
+                                                                                                  #define TSI148_OTAT_EN          (1U << 31)  /* Enable */
+                                                                                                  #define TSI148_OTAT_MRPFD       (1U << 18)  /* Prefetch Disable */
+
+                                                                                                  /* VME Address Modes for OTAT */
+                                                                                                  #define TSI148_OTAT_AMODE_A16   (0U << 0)   /* A16 */
+                                                                                                  #define TSI148_OTAT_AMODE_A24   (1U << 0)   /* A24 */
+                                                                                                  #define TSI148_OTAT_AMODE_A32   (2U << 0)   /* A32 */
+                                                                                                  #define TSI148_OTAT_AMODE_A64   (4U << 0)   /* A64 */
+                                                                                                  #define TSI148_OTAT_AMODE_CRCSR (5U << 0)   /* CR/CSR */
+                                                                                                  #define TSI148_OTAT_AMODE_USER1 (8U << 0)   /* User1 */
+                                                                                                  #define TSI148_OTAT_AMODE_USER2 (9U << 0)   /* User2 */
+
+                                                                                                  /* Data Width for OTAT */
+                                                                                                  #define TSI148_OTAT_DBW_16      (0U << 6)   /* D16 */
+                                                                                                  #define TSI148_OTAT_DBW_32      (1U << 6)   /* D32 */
+
+                                                                                                  /* Supervisor/User Mode for OTAT */
+                                                                                                  #define TSI148_OTAT_SUP         (1U << 12)  /* Supervisor */
+                                                                                                  #define TSI148_OTAT_USER        (0U << 12)  /* User */
+
+                                                                                                  /* Program/Data for OTAT */
+                                                                                                  #define TSI148_OTAT_PGM         (1U << 14)  /* Program */
+                                                                                                  #define TSI148_OTAT_DATA        (0U << 14)  /* Data */
+
+                                                                                                  /* ITAT (Inbound Translation Attributes) bits */
+                                                                                                  #define TSI148_ITAT_EN          (1U << 31)  /* Enable */
+                                                                                                  #define TSI148_ITAT_TH          (1U << 18)  /* Prefetch Threshold */
+
+                                                                                                  /* VME Address Modes for ITAT */
+                                                                                                  #define TSI148_ITAT_AMODE_A16   (0U << 0)   /* A16 */
+                                                                                                  #define TSI148_ITAT_AMODE_A24   (1U << 0)   /* A24 */
+                                                                                                  #define TSI148_ITAT_AMODE_A32   (2U << 0)   /* A32 */
+                                                                                                  #define TSI148_ITAT_AMODE_A64   (4U << 0)   /* A64 */
+
+                                                                                                  /* Supervisor/User Mode for ITAT */
+                                                                                                  #define TSI148_ITAT_SUP         (1U << 12)  /* Supervisor */
+                                                                                                  #define TSI148_ITAT_USER        (0U << 12)  /* User */
+
+                                                                                                  /* Program/Data for ITAT */
+                                                                                                  #define TSI148_ITAT_PGM         (1U << 14)  /* Program */
+                                                                                                  #define TSI148_ITAT_DATA        (0U << 14)  /* Data */
+
+                                                                                                  #ifdef __cplusplus
+}
+#endif
+                                                                                                )
+                                                                                           )
+                                                                                      )
+                                                                                )
+                                                                          )
+                                                                   )
+                                                             )
+                                                  )
+                                             )
+                                        )
+                                  )
+                            )
+                     )
+               )
+}
