@@ -1,3 +1,7 @@
+#ifndef _CIO32_REGS_H
+#define _CIO32_REGS_H
+
+
 #include <stdint.h>
 
 //Main Control Registers
@@ -61,13 +65,9 @@
 #define CIO_CT2_MODE    0x1D    // C/T 2 Mode Specification
 #define CIO_CT3_MODE    0x1E    // C/T 3 Mode Specification
 
-//Carrier board regs
-#define
 
 
-
-typedef struct{
-	uint8_t slot_a_offset[256];
+typedef struct {
 	uint8_t unused_00;
 	uint8_t port_e_dr;
 	uint8_t unused_02;
@@ -85,13 +85,11 @@ typedef struct{
 	uint8_t port_c_dr;
 	uint8_t unused_0e;
 	uint8_t controller2_reg;
+	uint8_t unused_offset[112];
 
 }cio32_io_t;
 
-typedef struct{
-	uint8_t slot_a_offset[192];
-	uint8_t carrier_board_regs[64];
-	uint8_t ip_a_offset[128];
+typedef struct {
 	uint8_t unused_00;
 	uint8_t ascii_i;
 	uint8_t unused_02;
@@ -117,6 +115,7 @@ typedef struct{
 	uint8_t unused_16;
 	uint8_t crc;
 	uint8_t unused_18;
-	uint8_t user_data[46];
+	uint8_t user_data[39];
 }cio32_id_t;
 
+#endif
