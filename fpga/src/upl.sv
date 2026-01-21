@@ -23,7 +23,7 @@ module upl (
 
     // Parameters for LED visualization
     parameter logic [7:0] range_min = 0;
-    parameter logic [7:0] range_max = 255;
+    parameter logic [7:0] range_max = 25;
 
     // Full span
     logic [7:0] span;
@@ -51,6 +51,29 @@ module upl (
     // Write distance to registers
     assign hwif_in.PMOD_DISTANCE.DISTANCE.next = distance;
 
+    // Register output LEDs
+    always_ff @(posedge clk or negedge reset_n) begin
+        if (~reset_n)
+            led <= 4'b0000;
+        else
+            led <= led_next;
+    end
+
+    // PMOD enable output
+    always_ff @(posedge clk or negedge reset_n) begin
+        if (~reset_n)
+            rx_o <= 1'b0;
+            min_distance <= 8'd0;
+            max_distance <= 8'd255;
+
+        else
+            //rx_o <= hwif_out.PMOD_ENABLE.ENABLE.value;
+            rx_o <= 1'b1;
+            min_distance <= hwif_out.MIN_DISTANCE.MINIMUM.value;
+            max_distance <= hwif_out.MAX_DISTANCE.MAXIMUM.value;
+
+    end
+
     // ------------------------------------------
     // -------------- LED control ----------------
     // ------------------------------------------
@@ -59,7 +82,7 @@ module upl (
     logic yellow_state;
 
     // Blink parameters
-    parameter int MAX_BLINK   = 500000; // 1 Hz wolne miganie na początku ćwiartki
+    parameter int MAX_BLINK   = 50000000; // 1 Hz wolne miganie na początku ćwiartki
     parameter int MIN_BLINK   = 850000;      // ~60 Hz szybkie miganie na końcu ćwiartki
 
     logic [31:0] blink_limit;
@@ -138,20 +161,6 @@ module upl (
     end
 
 
-    // Register output LEDs
-    always_ff @(posedge clk or negedge reset_n) begin
-        if (~reset_n)
-            led <= 4'b0000;
-        else
-            led <= led_next;
-    end
-
-    // PMOD enable output
-    always_ff @(posedge clk or negedge reset_n) begin
-        if (~reset_n)
-            rx_o <= 1'b0;
-        else
-            rx_o <= hwif_out.PMOD_ENABLE.ENABLE.value;
-    end
+    
 
 endmodule

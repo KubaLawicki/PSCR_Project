@@ -56,4 +56,27 @@ addrmap registers {
             desc = "PMOD enable";
         } ENABLE[0:0] = 0;
     } PMOD_ENABLE @ 0x0C;
+
+    reg {
+        name = "MAXIMUM_DISTANCE";
+
+        field {
+            hw   = r;
+            sw   = rw;
+            fieldwidth = 8;
+            desc = "Maximum working distance of the sensor";
+        } MAXIMUM[7:0] = 0xFF;
+    } MAX_DISTANCE @ 0x10;
+
+    reg {
+        name = "MINIMUM_DISTANCE";
+
+        field {
+            hw   = r;
+            sw   = rw;
+            fieldwidth = 8;
+            desc = "Minimum working distance of the sensor";
+        } MINIMUM[7:0] = 0x00;
+    } MIN_DISTANCE @ 0x14;
+
 };
