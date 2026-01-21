@@ -22,8 +22,11 @@ module upl (
     logic       distance_valid;
 
     // Parameters for LED visualization
-    parameter logic [7:0] range_min = 0;
-    parameter logic [7:0] range_max = 25;
+    //parameter logic [7:0] range_min = 0;
+    //parameter logic [7:0] range_max = 25;
+    logic [7:0] range_min;
+    logic [7:0] range_max;
+
 
     // Full span
     logic [7:0] span;
@@ -61,17 +64,17 @@ module upl (
 
     // PMOD enable output
     always_ff @(posedge clk or negedge reset_n) begin
-        if (~reset_n)
+        if (~reset_n) begin
             rx_o <= 1'b0;
-            min_distance <= 8'd0;
-            max_distance <= 8'd255;
-
-        else
+            range_min <= 8'd0;
+            range_max <= 8'd255;
+        end
+        else begin
             //rx_o <= hwif_out.PMOD_ENABLE.ENABLE.value;
-            rx_o <= 1'b1;
-            min_distance <= hwif_out.MIN_DISTANCE.MINIMUM.value;
-            max_distance <= hwif_out.MAX_DISTANCE.MAXIMUM.value;
-
+            rx_o <= 1'b1; //to jest zhardcodowane zeby nie trzeba bylo wlaczac poprzez devmem
+            range_min <= hwif_out.MIN_DISTANCE.MINIMUM.value;
+            range_max <= hwif_out.MAX_DISTANCE.MAXIMUM.value;
+        end
     end
 
     // ------------------------------------------
@@ -82,8 +85,8 @@ module upl (
     logic yellow_state;
 
     // Blink parameters
-    parameter int MAX_BLINK   = 50000000; // 1 Hz wolne miganie na początku ćwiartki
-    parameter int MIN_BLINK   = 850000;      // ~60 Hz szybkie miganie na końcu ćwiartki
+    parameter int MAX_BLINK   = 50000000; // 1 Hz wolne miganie
+    parameter int MIN_BLINK   = 850000;      // ~60 Hz szybkie miganie 
 
     logic [31:0] blink_limit;
     logic [7:0]  quarter_span;
@@ -110,7 +113,8 @@ module upl (
                 offset_in_quarter = 0; // above max
 
             // Calculate progressive blink limit
-            blink_limit = MIN_BLINK + ((quarter_span - offset_in_quarter) * (MAX_BLINK - MIN_BLINK) / quarter_span);
+            //blink_limit = MIN_BLINK + ((quarter_span - offset_in_quarter) * (MAX_BLINK - MIN_BLINK) / quarter_span);
+            blink_limit = MIN_BLINK + (offset_in_quarter * (MAX_BLINK - MIN_BLINK) / quarter_span);
 
             // Increment counter and toggle yellow LED
             blink_counter <= blink_counter + 1;
