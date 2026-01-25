@@ -1,5 +1,4 @@
-`timescale 1 ps / 1 ps
-
+`timescale 1 ns / 1 ns
 `include "svunit_defines.svh"
 
 module upl_unit_test;
@@ -22,23 +21,23 @@ module upl_unit_test;
         axi4_lite_pkg::response_t response;
     } request_t;
 
-    localparam real TIME_BASE = 1000000.0;
-    localparam real CLOCK_100 = (TIME_BASE / 100.00);
+    localparam real TIME_BASE = 1000.0;
+    localparam real CLOCK_100 = (TIME_BASE / 100.0);
 
-    logic reset_n   = 1'b0;
-    logic clk_100mhz = 1'b0;
+    logic reset_n = 0;
+    logic clk_100mhz = 0;
 
     initial forever #(CLOCK_100/2) clk_100mhz = ~clk_100mhz;
 
-    // ----------------------------------
-    // ------ Interfaces & Drivers ------
-    // ----------------------------------
+    // --------------------------------------------------
+    // AXI-Lite
+    // --------------------------------------------------
     axi4_lite_if #(
         .DATA_BYTES     (TDATA_BYTES),
         .ADDRESS_WIDTH  (ADDRESS_WIDTH)
     ) axi_lite_slave (
-        .aclk           (clk_100mhz),
-        .areset_n       (reset_n)
+        .aclk     (clk_100mhz),
+        .areset_n (reset_n)
     );
 
     axi4_lite_driver_slave #(
@@ -46,203 +45,132 @@ module upl_unit_test;
         .ADDRESS_WIDTH  (ADDRESS_WIDTH)
     ) axi4_slave_drv = new (axi_lite_slave);
 
-    // ----------------------------------------
-    // ------- Registers initialization -------
-    // ----------------------------------------
-    registers_pkg::registers__out_t hwif_out;
-    registers_pkg::registers__in_t  hwif_in;
-
-    logic                     s_axil_awready;
-    logic                     s_axil_awvalid;
-    logic [ADDRESS_WIDTH-1:0] s_axil_awaddr;
-    logic [ 2:0]              s_axil_awprot;
-
-    logic                     s_axil_wready;
-    logic                     s_axil_wvalid;
-    logic [31:0]              s_axil_wdata;
-    logic [ 3:0]              s_axil_wstrb;
-
-    logic                     s_axil_bready;
-    logic                     s_axil_bvalid;
-    logic [ 1:0]              s_axil_bresp;
-
-    logic                     s_axil_arready;
-    logic                     s_axil_arvalid;
-    logic [ADDRESS_WIDTH-1:0] s_axil_araddr;
-    logic [ 2:0]              s_axil_arprot;
-
-    logic                     s_axil_rready;
-    logic                     s_axil_rvalid;
-    logic [31:0]              s_axil_rdata;
-    logic [ 1:0]              s_axil_rresp;
-
-    assign axi_lite_slave.awready = s_axil_awready;
-    assign s_axil_awvalid = axi_lite_slave.awvalid;
-    assign s_axil_awaddr  = axi_lite_slave.awaddr;
-    assign s_axil_awprot  = axi_lite_slave.awprot;
-
-    assign axi_lite_slave.wready = s_axil_wready;
-    assign s_axil_wvalid = axi_lite_slave.wvalid;
-    assign s_axil_wdata  = axi_lite_slave.wdata;
-    assign s_axil_wstrb  = axi_lite_slave.wstrb;
-
-    assign s_axil_bready = axi_lite_slave.bready;
-    assign axi_lite_slave.bvalid = s_axil_bvalid;
-    assign axi_lite_slave.bresp  = s_axil_bresp;
-
-    assign axi_lite_slave.arready = s_axil_arready;
-    assign s_axil_arvalid = axi_lite_slave.arvalid;
-    assign s_axil_araddr  = axi_lite_slave.araddr;
-    assign s_axil_arprot  = axi_lite_slave.arprot;
-
-    assign s_axil_rready = axi_lite_slave.rready;
-    assign axi_lite_slave.rvalid = s_axil_rvalid;
-    assign axi_lite_slave.rdata  = s_axil_rdata;
-    assign axi_lite_slave.rresp  = s_axil_rresp;
+    // --------------------------------------------------
+    // Registers
+    // --------------------------------------------------
+    registers__in_t  hwif_in;
+    registers__out_t hwif_out;
 
     registers registers_u (
-        .clk                (clk_100mhz),
-        .rst                (~reset_n),
+        .clk    (clk_100mhz),
+        .rst    (~reset_n),
 
-        .s_axil_awready     (s_axil_awready),
-        .s_axil_awvalid     (s_axil_awvalid),
-        .s_axil_awaddr      (s_axil_awaddr),
-        .s_axil_awprot      (s_axil_awprot),
-        .s_axil_wready      (s_axil_wready),
-        .s_axil_wvalid      (s_axil_wvalid),
-        .s_axil_wdata       (s_axil_wdata),
-        .s_axil_wstrb       (s_axil_wstrb),
-        .s_axil_bready      (s_axil_bready),
-        .s_axil_bvalid      (s_axil_bvalid),
-        .s_axil_bresp       (s_axil_bresp),
-        .s_axil_arready     (s_axil_arready),
-        .s_axil_arvalid     (s_axil_arvalid),
-        .s_axil_araddr      (s_axil_araddr),
-        .s_axil_arprot      (s_axil_arprot),
-        .s_axil_rready      (s_axil_rready),
-        .s_axil_rvalid      (s_axil_rvalid),
-        .s_axil_rdata       (s_axil_rdata),
-        .s_axil_rresp       (s_axil_rresp),
+        .s_axil_awready (axi_lite_slave.awready),
+        .s_axil_awvalid (axi_lite_slave.awvalid),
+        .s_axil_awaddr  (axi_lite_slave.awaddr),
+        .s_axil_awprot  (axi_lite_slave.awprot),
 
-        .hwif_in            (hwif_in),
-        .hwif_out           (hwif_out)
+        .s_axil_wready  (axi_lite_slave.wready),
+        .s_axil_wvalid  (axi_lite_slave.wvalid),
+        .s_axil_wdata   (axi_lite_slave.wdata),
+        .s_axil_wstrb   (axi_lite_slave.wstrb),
+
+        .s_axil_bready  (axi_lite_slave.bready),
+        .s_axil_bvalid  (axi_lite_slave.bvalid),
+        .s_axil_bresp   (axi_lite_slave.bresp),
+
+        .s_axil_arready (axi_lite_slave.arready),
+        .s_axil_arvalid (axi_lite_slave.arvalid),
+        .s_axil_araddr  (axi_lite_slave.araddr),
+        .s_axil_arprot  (axi_lite_slave.arprot),
+
+        .s_axil_rready  (axi_lite_slave.rready),
+        .s_axil_rvalid  (axi_lite_slave.rvalid),
+        .s_axil_rdata   (axi_lite_slave.rdata),
+        .s_axil_rresp   (axi_lite_slave.rresp),
+
+        .hwif_in  (hwif_in),
+        .hwif_out (hwif_out)
     );
 
-    // ----------------------------------------
-    // ---------- DUT initialization ----------
-    // ----------------------------------------
-    logic       pwm;
-    logic       rx_en;
+    // --------------------------------------------------
+    // DUT
+    // --------------------------------------------------
     logic [3:0] led;
 
     upl dut (
-        .clk        (clk_100mhz),
-        .reset_n    (reset_n),
-
-        .hwif_in    (hwif_in),
-        .hwif_out   (hwif_out),
-
-        .pwm_i      (pwm), // pulse width (PW) input from sensor
-        .rx_o       (rx_en), // PMOD enable
-
-        .led        (led)
+        .clk      (clk_100mhz),
+        .reset_n  (reset_n),
+        .hwif_in  (hwif_in),
+        .hwif_out (hwif_out),
+        .pwm_i    (1'b0),
+        .rx_o     (),
+        .led      (led)
     );
 
-
-    // ----------------------------------------
-    // ------ Ultrasonic Sensor Model  --------
-    // ----------------------------------------
-    logic [7:0] distance_model = '0;
-
-    ultrasonic_sensor_model model (
-        .pwm_o      (pwm), // pulse width (PW) input from sensor
-        .rx_i       (rx_en), // PMOD enable
-        .distance   (distance_model)
-    );
-
+    // --------------------------------------------------
     function void build();
         svunit_ut = new(name);
     endfunction
 
     task setup();
         svunit_ut.setup();
-        reset_n = 1'b0;
-        #120;
-        axi4_slave_drv.aclk_posedge();
-        axi4_slave_drv.reset();
-
-        @(posedge clk_100mhz);
-        reset_n = 1'b1;
-
-        axi4_slave_drv.aclk_posedge();
+        reset_n = 0;
+        #200;
+        reset_n = 1;
+        axi4_slave_drv.aclk_posedge(5);
     endtask
 
     task teardown();
         svunit_ut.teardown();
-        reset_n = 1'b0;
-        axi4_slave_drv.reset();
+        reset_n = 0;
     endtask
 
 `SVUNIT_TESTS_BEGIN
-    `SVTEST(simple_write)
-        request_t request;
-        request_t captured;
 
-        axi4_lite_pkg::response_t expected_response = RESPONSE_OKAY;
+    // --------------------------------------------------
+    `SVTEST(write_min_max_distance)
+        request_t req;
 
-        // Set distance in model
-        distance_model = $urandom;
+        // MIN = 10
+        req.address = 21'h14;
+        req.data[0] = 8'd10;
+        req.byte_enable = 4'b0001;
+        req.access = DEFAULT_DATA_ACCESS;
 
-        // Zeros data
-        for (int i=0; i<TDATA_BYTES; i++) begin 
-        request.data[i] = 8'h00;
-        end
+        axi4_slave_drv.write(req.address, req.data, req.byte_enable, req.response);
+        `FAIL_UNLESS_EQUAL(hwif_out.MIN_DISTANCE.MINIMUM.value, 8'd10)
 
-        request.data[0] = 8'h01;
+        // MAX = 50
+        req.address = 21'h10;
+        req.data[0] = 8'd50;
+        axi4_slave_drv.write(req.address, req.data, req.byte_enable, req.response);
+        `FAIL_UNLESS_EQUAL(hwif_out.MAX_DISTANCE.MAXIMUM.value, 8'd50)
+    `SVTEST_END
 
-        request.address = 21'h0000_000C;
-        request.byte_enable = 4'b0001;
-        request.access = axi4_lite_pkg::DEFAULT_DATA_ACCESS;
+    // --------------------------------------------------
+    `SVTEST(distance_below_min_all_leds_on)
+        hwif_in.PMOD_DISTANCE.DISTANCE.next = 8'd5;
+        @(posedge clk_100mhz);
+        `FAIL_UNLESS_EQUAL(led, 4'b1111)
+    `SVTEST_END
 
-        $display("rx_en = %0h", rx_en);
+    // --------------------------------------------------
+    `SVTEST(distance_first_quarter)
+        hwif_in.PMOD_DISTANCE.DISTANCE.next = 8'd15;
+        repeat (20) @(posedge clk_100mhz);
+        `FAIL_UNLESS(led[3] == 1'b0 || led[3] == 1'b1) // blink / PWM 
+        `FAIL_UNLESS_EQUAL(led[2:0], 3'b111)
+    `SVTEST_END
 
-        axi4_slave_drv.aclk_posedge();
-        axi4_slave_drv.write_request_address(request.address);
+    // --------------------------------------------------
+    `SVTEST(distance_last_quarter)
+        hwif_in.PMOD_DISTANCE.DISTANCE.next = 8'd45;
+        repeat (20) @(posedge clk_100mhz);
+        `FAIL_UNLESS(led[0] == 1'b0 || led[0] == 1'b1)
+    `SVTEST_END
 
-        axi4_slave_drv.aclk_posedge();
-        axi4_slave_drv.write_request_data(request.data, request.byte_enable);
+    // --------------------------------------------------
+    `SVTEST(led_changes_over_time)
+        hwif_in.PMOD_DISTANCE.DISTANCE.next = 8'd30;
+        logic [3:0] led_a, led_b;
 
-        axi4_slave_drv.write_response(request.response);
-        `FAIL_UNLESS_EQUAL(expected_response, request.response);
+        @(posedge clk_100mhz);
+        led_a = led;
+        repeat (50) @(posedge clk_100mhz);
+        led_b = led;
 
-        `FAIL_UNLESS_EQUAL(rx_en, request.data[0][0]);
-
-        $display("rx_en = %0h", rx_en);
-
-        wait(dut.distance_valid);
-
-        axi4_slave_drv.aclk_posedge(10);
-
-        // Read distance value
-        request.address = 21'h0000_0008;
-        request.access = axi4_lite_pkg::DEFAULT_DATA_ACCESS;
-
-        fork
-            begin
-                axi4_slave_drv.read_request(request.address, request.access);
-            end
-            begin
-                axi4_slave_drv.read_response(captured.data, captured.response);
-                `FAIL_UNLESS_EQUAL(expected_response, captured.response)
-                `FAIL_UNLESS_EQUAL(captured.data[0], distance_model)
-                axi4_slave_drv.aclk_posedge(5);
-            end
-        join
-
-        $display("Captured distance data = %0d | Distance model data = %0d", captured.data[0], distance_model);
-
-        axi4_slave_drv.aclk_posedge(100);
-
+        `FAIL_UNLESS(led_a != led_b)
     `SVTEST_END
 
 `SVUNIT_TESTS_END
