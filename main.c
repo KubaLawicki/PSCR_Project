@@ -36,6 +36,7 @@ int main(void)
 
 	avme9630_mmap = (avme9630map_t *)m0;
 	CIO32_print_id(&(avme9630_mmap->IP_B_ID));
+	IP235_print_id(&(avme9630_mmap->IP_A_ID));
 
 	/*
 	 * Group 4.2: IP235 in slot A.

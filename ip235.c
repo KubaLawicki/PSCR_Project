@@ -1,6 +1,7 @@
 #include "ip235.h"
 
 #include <math.h>
+#include <stdio.h>
 
 /*
  * This project already models AVME9630/IP register layout using the VME/IP "big-endian" byte map:
@@ -137,4 +138,24 @@ int IP235_Start(ip235_io_raw_t *io) {
   }
   IP235_Write16(io, IP235_REG_START_CONVERT_BASE, 0x0001);
   return 0;
+}
+
+void IP235_print_id(const ip235_id_raw_t *id) {
+  if (!id) {
+    return;
+  }
+
+  /* Per IP235 manual Table 3.1: ID bytes live at odd offsets in VME/IP big-endian mapping. */
+  char sig[5];
+  sig[0] = (char)id->b[0x01];
+  sig[1] = (char)id->b[0x03];
+  sig[2] = (char)id->b[0x05];
+  sig[3] = (char)id->b[0x07];
+  sig[4] = '\0';
+
+  const uint8_t mfg = id->b[0x09];
+  const uint8_t model = id->b[0x0B];
+  const uint8_t crc = id->b[0x17];
+
+  printf("IP235 ID signature: %s, mfg=0x%02X, model=0x%02X, crc=0x%02X\n", sig, mfg, model, crc);
 }

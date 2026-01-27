@@ -48,6 +48,9 @@ typedef struct {
   double achieved_interval_s;
 } ip235_timer_cfg_t;
 
+/* Basic sign-of-life: read and print the IPAC signature and model/manufacturer codes from ID space. */
+void IP235_print_id(const ip235_id_raw_t *id);
+
 /* Low-level access helpers for the current bus ordering used by this project. */
 uint16_t IP235_Read16(ip235_io_raw_t *io, uint16_t reg_base);
 void IP235_Write16(ip235_io_raw_t *io, uint16_t reg_base, uint16_t value);
