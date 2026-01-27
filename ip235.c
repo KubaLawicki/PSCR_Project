@@ -114,38 +114,54 @@ int IP235_LoadSine(ip235_io_raw_t *io, uint8_t channel, uint16_t amplitude, uint
   return 0;
 }
 
-int IP235_ConfigCycleOnceInterrupt(ip235_io_raw_t *io, uint8_t vector, uint8_t channel_for_load) {
+/* Your existing control bit defines remain unchanged */
+#ifndef IP235_CTRL_EXTTRIG_ALL
+#define IP235_CTRL_EXTTRIG_ALL      0u
+#endif
+#ifndef IP235_CTRL_MODE_WFM_CYCLE_INT
+#define IP235_CTRL_MODE_WFM_CYCLE_INT 0u
+#endif
+
+int IP235_ConfigCycleOnceInterrupt(volatile ip235_io_t *io,
+                                   uint8_t vector,
+                                   uint8_t channel_for_load)
+{
   if (!io) {
     return -1;
   }
 
-  /* Program interrupt vector (8-bit in LSB at base+21h). */
-  IP235_Write8_LSB(io, IP235_REG_INT_VECTOR_BASE, vector);
+  /* Interrupt vector is an 8-bit register at 0x21 (LSB-side byte). */
+  io->interrupt_vector = vector;
 
-  /* Enable: cycle once then generate interrupt (mode 100b). */
+  /* Control is 16-bit at 0x00-0x01 (MSB at 0x00, LSB at 0x01). */
   uint16_t ctrl = 0;
   ctrl |= (uint16_t)(channel_for_load & 0x7U);
   ctrl |= IP235_CTRL_EXTTRIG_ALL;
   ctrl |= IP235_CTRL_MODE_WFM_CYCLE_INT;
-  IP235_Write16(io, IP235_REG_CONTROL_BASE, ctrl);
+
+  ip235_write16(&io->control, ctrl);
 
   return 0;
 }
 
-int IP235_Start(ip235_io_raw_t *io) {
+int IP235_Start(volatile ip235_io_t *io)
+{
   if (!io) {
     return -1;
   }
-  IP235_Write16(io, IP235_REG_START_CONVERT_BASE, 0x0001);
+
+  /* Start Convert is bit0 at 0x0F. */
+  io->start_convert = 0x01;
   return 0;
 }
 
-void IP235_print_id(const ip235_id_raw_t *id) {
+void IP235_print_id(const ip235_id_raw_t *id)
+{
   if (!id) {
     return;
   }
 
-  /* Per IP235 manual Table 3.1: ID bytes live at odd offsets in VME/IP big-endian mapping. */
+  /* Table 3.1: ID bytes live at odd offsets in this mapping */
   char sig[5];
   sig[0] = (char)id->b[0x01];
   sig[1] = (char)id->b[0x03];
@@ -153,9 +169,10 @@ void IP235_print_id(const ip235_id_raw_t *id) {
   sig[3] = (char)id->b[0x07];
   sig[4] = '\0';
 
-  const uint8_t mfg = id->b[0x09];
+  const uint8_t mfg   = id->b[0x09];
   const uint8_t model = id->b[0x0B];
-  const uint8_t crc = id->b[0x17];
+  const uint8_t crc   = id->b[0x17];
 
-  printf("IP235 ID signature: %s, mfg=0x%02X, model=0x%02X, crc=0x%02X\n", sig, mfg, model, crc);
+  printf("IP235 ID signature: %s, mfg=0x%02X, model=0x%02X, crc=0x%02X\n",
+         sig, mfg, model, crc);
 }
