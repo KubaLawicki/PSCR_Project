@@ -85,6 +85,10 @@ module upl (
     logic [7:0] pwm_duty;     // 0–255
     logic       yellow_pwm;
 
+    logic [7:0] offset_in_quarter;
+    logic [7:0] quarter_span;
+    logic [15:0] numerator;
+
     // PWM carrier ~1 kHz
     always_ff @(posedge clk or negedge reset_n) begin
         if (!reset_n)
@@ -107,8 +111,7 @@ module upl (
             if (bright_cnt == BRIGHT_PERIOD-1) begin
                 bright_cnt <= 0;
 
-                logic [7:0] offset_in_quarter;
-                logic [7:0] quarter_span;
+                
 
                 quarter_span = span >> 2;
 
@@ -123,11 +126,21 @@ module upl (
                 else
                     offset_in_quarter = 0;
 
-                if (quarter_span != 0)
-                    //pwm_duty <= (offset_in_quarter * 8'd255) / quarter_span;
-                    pwm_duty <= offset_in_quarter << 2;
-                else
-                    pwm_duty <= 8'd0;
+                // Zabezpieczenie przed dzieleniem przez zero
+                if (quarter_span > 0) begin
+                    // 1. Obliczamy licznik (numerator) na 16 bitach, aby uniknąć overflow.
+                    //    (quarter_span - offset) -> odwraca logikę (im dalej, tym mniej)
+                    //    * 255 -> skaluje do zakresu PWM
+                    
+                    numerator = (quarter_span - offset_in_quarter) * 16'd255;
+
+                    // 2. Dzielimy przez szerokość ćwiartki
+                    pwm_duty <= numerator / quarter_span;
+                end
+                else begin
+                    // Jeśli ćwiartka ma rozmiar 0, po prostu zgaś lub świeć max (zależy od logiki)
+                    pwm_duty <= 8'd0; 
+                end
             end
             else begin
                 bright_cnt <= bright_cnt + 1;
