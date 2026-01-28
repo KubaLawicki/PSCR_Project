@@ -14,10 +14,14 @@ set(SOURCE_FILES
         main.c
         test_1.c
         tsi148_pci.c
-        tsi148_pci_check.c
-        tsi148_regs_check.c
+        tsi148_interrupts.c
+        cio32.c
+        ip235.c
 )
 
 # Utworzenie głównego programu wykonywalnego (executable)
 # Nazwa programu będzie "pscr_project"
 add_executable(pscr_project ${SOURCE_FILES})
+
+# Link math library for sin() in ip235.c
+target_link_libraries(pscr_project m)
