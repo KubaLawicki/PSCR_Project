@@ -1,5 +1,4 @@
-#ifndef _AVME9630_H
-#define _AVME9630_H
+#pragma once
 
 #include "cio32_regs.h"
 
@@ -35,7 +34,7 @@ typedef struct {
 typedef struct {
 	//struktura IP325 IP_A IO Space;
 	//struktura IP235 IP_A ID Space;
-	uint8_t temp[192];//do usuniecia po uzupelnieniu struktur dla IP235
+	uint8_t temp[192];
 	avme9630_cbr_t AVME9630_regs;
 	cio32_io_t IP_B_IO;
 	cio32_id_t IP_B_ID;
@@ -43,5 +42,3 @@ typedef struct {
 }avme9630map_t ;
 
 extern avme9630map_t *avme9630_mmap;
-
-#endif
