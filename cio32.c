@@ -69,8 +69,8 @@ void CIO32_set_config(cio32_io_t *io_space)
 	//	CIO32_WriteReg_c1(io_space, CIO_DPP_B, 0xFF); //odwrocona polaryzacja
 
 	// Timer1 config
-	CIO32_WriteReg_c1(io_space, CIO_CT1_MODE, 0xC5); // 1100 0010
-	CIO32_WriteReg_c1(io_space, CIO_CSR_CT1, 0xC6);	 // 1100 0110
+	CIO32_WriteReg_c1(io_space, CIO_CT1_MODE, 0xC5); // continuous cycle, external output, square wave output
+	CIO32_WriteReg_c1(io_space, CIO_CSR_CT1, 0xC6);	 // interrupt enable
 
 	// ustawienie czestotliwosci sygnalu prostokatnego 4096Hz
 	CIO32_WriteReg_c1(io_space, CIO_CT1_TC_MSB, 0x00); // MSB
