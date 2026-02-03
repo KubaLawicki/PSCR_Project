@@ -75,6 +75,7 @@
 #define IP235_CONV_TIMER_MIN        1
 #define IP235_CONV_TIMER_MAX        65535
 #define IP235_WFM_SIZE              2048     /* Samples per channel */
+#define IP235_INT_VECTOR            0x55     /* Interrupt vector for cycle-once mode */
 
 /* ============================================================================
  * I/O Space Structure (0x80 bytes)
@@ -216,6 +217,7 @@ int ip235_load_sine(ip235_io_t *io, uint8_t channel, uint16_t amplitude,
 /* Operating modes */
 int ip235_start_continuous(ip235_io_t *io);
 int ip235_start_cycle_once_interrupt(ip235_io_t *io, uint8_t vector);
+void ip235_restart_cycle_once_interrupt(ip235_io_t *io);
 void ip235_stop(ip235_io_t *io);
 
 /* Direct DAC register write (for non-waveform use) */

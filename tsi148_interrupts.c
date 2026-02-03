@@ -5,6 +5,8 @@
  *      Author: Student
  */
 #include "tsi148_interrupts.h"
+#include "ip235.h"
+#include "avme9630.h"
 // Macros with bit operations
 #define BIT1 (1<<1)
 #define BIT2 (1<<2)
@@ -70,8 +72,33 @@ void *interrupt_create_thread() {
     printf("Interrupt init complete\n");
     while (1) {
         InterruptWait(0, NULL);
-        printf("interrupt recived from %d: \n", VmeInterruptSource);
-        //here write ISR logic
+
+        /*
+         * IP235 cycle-once-interrupt handler.
+         * Per datasheet (page 12-13), the servicing sequence is:
+         *   1. Disable the IP interrupt at the carrier
+         *   2. Service the interrupt (restart the cycle)
+         *   3. Clear the IP interrupt at the carrier
+         *   4. Re-enable the IP interrupt at the carrier
+         *
+         * The IACK read in the ISR already released the IP235's
+         * INTREQ0* (ROAK), but the carrier still needs servicing.
+         */
+        if (IackVector == IP235_INT_VECTOR) {
+            /* 1. Disable IP-A Int0 */
+            avme9630_mmap->AVME9630_regs.IP_IER &= ~AVME9630_IP_A_INT0;
+
+            /* 2. Restart the waveform cycle */
+            ip235_restart_cycle_once_interrupt(&avme9630_mmap->IP_A_IO);
+
+            /* 3. Clear IP-A Int0 pending */
+            avme9630_mmap->AVME9630_regs.IP_ICR = AVME9630_IP_A_INT0;
+
+            /* 4. Re-enable IP-A Int0 */
+            avme9630_mmap->AVME9630_regs.IP_IER |= AVME9630_IP_A_INT0;
+        }
+
+        InterruptUnmask(IRQLine, interrupt_id);
     }
 
     return 0;

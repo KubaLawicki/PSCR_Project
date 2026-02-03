@@ -292,6 +292,27 @@ int ip235_start_cycle_once_interrupt(ip235_io_t *io, uint8_t vector)
 }
 
 /* ============================================================================
+ * Restart Cycle-Once with Interrupt Mode (for interrupt handler use)
+ *
+ * Lightweight version of ip235_start_cycle_once_interrupt() without
+ * re-writing the interrupt vector (unchanged between cycles) and
+ * without printf (called from interrupt context).
+ * ============================================================================ */
+
+void ip235_restart_cycle_once_interrupt(ip235_io_t *io)
+{
+    volatile uint8_t *base = (volatile uint8_t *)io;
+    uint16_t ctrl;
+
+    ctrl = IP235_CTRL_WFM_CH(0) |
+           IP235_CTRL_TRIG_ALL |
+           IP235_CTRL_MODE_WFM_ONCE_INT;
+
+    ip235_write16(base, IP235_REG_CONTROL, ctrl);
+    ip235_write8(base, IP235_REG_START_CONVERT, 0x01);
+}
+
+/* ============================================================================
  * Stop Conversion
  * ============================================================================ */
 

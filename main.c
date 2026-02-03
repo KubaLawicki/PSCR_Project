@@ -24,7 +24,7 @@ int main(void)
 	const double sine_freq_hz = 1000.0;  /* Desired sine wave frequency */
 	const uint16_t n_samples = 2048;     /* Number of samples per cycle */
 	const uint16_t amplitude = 0x7FFF;   /* Full scale amplitude */
-	const uint8_t int_vector = 0x55;     /* Interrupt vector for IP235 */
+	/* IP235_INT_VECTOR (0x55) defined in ip235.h */
 
 	/* Initialize TSI148 PCI-to-VME bridge */
 	if (Tsi148_Init() != 0) {
@@ -132,7 +132,7 @@ int main(void)
 
 	/* Step 6: Start IP235 in cycle-once-with-interrupt mode */
 	printf("\n--- Starting IP235 ---\n");
-	if (ip235_start_cycle_once_interrupt(&avme9630_mmap->IP_A_IO, int_vector) != 0) {
+	if (ip235_start_cycle_once_interrupt(&avme9630_mmap->IP_A_IO, IP235_INT_VECTOR) != 0) {
 		printf("ERROR: Failed to start IP235\n");
 		return -1;
 	}
@@ -140,7 +140,7 @@ int main(void)
 	printf("\nIP235 is now generating a %.1f Hz sine wave on channel 0.\n",
 	       timer_cfg.actual_freq_hz);
 	printf("Interrupt vector 0x%02X will be generated after each 2048-sample cycle.\n",
-	       int_vector);
+	       IP235_INT_VECTOR);
 	printf("The interrupt handler should call ip235_start_cycle_once_interrupt()\n");
 	printf("again to continue for pseudo-continuous operation.\n");
 
