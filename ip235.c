@@ -24,17 +24,30 @@
 
 void ip235_write16(volatile uint8_t *base, uint8_t offset, uint16_t value)
 {
-    /* Big Endian: MSB first (even addr), LSB second (odd addr) */
-    base[offset]     = (uint8_t)(value >> 8);   /* MSB */
-    base[offset + 1] = (uint8_t)(value & 0xFF); /* LSB */
+    /*
+     * Must use a single 16-bit store to generate a D16 bus cycle.
+     * The Waveform Memory Data and Address registers REQUIRE D16
+     * transfers (IP235 datasheet, pages 8-9). Other 16-bit registers
+     * also benefit from atomic D16 access.
+     *
+     * Byte swap for big-endian IP235 on little-endian x86:
+     * x86 stores LSB at even address, MSB at odd address.
+     * VME/IP bus interprets even address as D15-D08 (MSB).
+     * So we swap bytes so the IP235 sees the correct value.
+     */
+    volatile uint16_t *reg = (volatile uint16_t *)(base + offset);
+    *reg = (uint16_t)(((value >> 8) & 0xFF) | ((value & 0xFF) << 8));
 }
 
 uint16_t ip235_read16(volatile uint8_t *base, uint8_t offset)
 {
-    /* Big Endian: MSB at even addr, LSB at odd addr */
-    uint16_t msb = base[offset];
-    uint16_t lsb = base[offset + 1];
-    return (msb << 8) | lsb;
+    /*
+     * Must use a single 16-bit load to generate a D16 bus cycle.
+     * Byte swap from big-endian IP235 to little-endian x86.
+     */
+    volatile uint16_t *reg = (volatile uint16_t *)(base + offset);
+    uint16_t raw = *reg;
+    return (uint16_t)(((raw >> 8) & 0xFF) | ((raw & 0xFF) << 8));
 }
 
 void ip235_write8(volatile uint8_t *base, uint8_t offset, uint8_t value)
