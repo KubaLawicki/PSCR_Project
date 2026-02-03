@@ -94,19 +94,22 @@ int main(void)
 	printf("  Sample interval: %.6f us\n", timer_cfg.actual_interval_s * 1e6);
 	printf("  Actual freq:   %.2f Hz\n", timer_cfg.actual_freq_hz);
 
-	/* Step 2: Program the timer registers */
+	/* Step 2: Reset IP235 to a known state before programming */
+	ip235_reset(&avme9630_mmap->IP_A_IO);
+
+	/* Step 3: Program the timer registers */
 	ip235_write8((volatile uint8_t *)&avme9630_mmap->IP_A_IO,
 	             IP235_REG_TIMER_PRESCALER, timer_cfg.prescaler);
 	ip235_write16((volatile uint8_t *)&avme9630_mmap->IP_A_IO,
 	              IP235_REG_CONV_TIMER, timer_cfg.conv_timer);
 
-	/* Step 3: Load sine wave into waveform memory (channel 0) */
+	/* Step 4: Load sine wave into waveform memory (channel 0) */
 	if (ip235_load_sine(&avme9630_mmap->IP_A_IO, 0, amplitude, n_samples) != 0) {
 		printf("ERROR: Failed to load sine wave\n");
 		return -1;
 	}
 
-	/* Step 4: Configure AVME9630 carrier interrupt routing */
+	/* Step 5: Configure AVME9630 carrier interrupt routing */
 	printf("\n--- Carrier Interrupt Configuration ---\n");
 
 	/* Disable global interrupts while configuring */
@@ -127,7 +130,7 @@ int main(void)
 	avme9630_mmap->AVME9630_regs.CBSR |= AVME9630_CBSR_GIE;
 	printf("Global interrupt enable set\n");
 
-	/* Step 5: Start IP235 in cycle-once-with-interrupt mode */
+	/* Step 6: Start IP235 in cycle-once-with-interrupt mode */
 	printf("\n--- Starting IP235 ---\n");
 	if (ip235_start_cycle_once_interrupt(&avme9630_mmap->IP_A_IO, int_vector) != 0) {
 		printf("ERROR: Failed to start IP235\n");
