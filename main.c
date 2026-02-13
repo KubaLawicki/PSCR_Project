@@ -76,5 +76,6 @@ int main(void) {
 	while (1) {
 		// Wywo�anie waszych funkcji - powodzenia chopaki :)
 	}
+
 	return 0;
 }
