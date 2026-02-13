@@ -29,7 +29,7 @@
 //Port A Specification Registers
 #define CIO_MS_A       0x20    // Port A Mode Specification (Bit port vs Handshake)
 #define CIO_HS_A       0x21    // Port A Handshake Specification
-#define CIO_DPP_A       0x22    // Port A Data Path Polarity (1 = Odwrócona logika)
+#define CIO_DPP_A       0x22    // Port A Data Path Polarity (1 = Odwrï¿½cona logika)
 #define CIO_DD_A        0x23    // Port A Data Direction (0 = Output, 1 = Input)
 #define CIO_SIO_A       0x24    // Port A Special I/O Control
 #define CIO_PP_A        0x25    // Port A Pattern Polarity
