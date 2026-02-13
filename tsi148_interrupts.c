@@ -5,6 +5,8 @@
  *      Author: Student
  */
 #include "tsi148_interrupts.h"
+#include "avme9630.h"
+#include "ip235.h"
 // Macros with bit operations
 #define BIT1 (1<<1)
 #define BIT2 (1<<2)
@@ -24,6 +26,9 @@ struct sigevent event;
 int interrupt_id;
 volatile uint32_t IackVector = 0; // vectors from VME interrupt
 volatile uint32_t VmeInterruptSource = 0; // Which Vme IRQ line (1-7)
+
+/* Must match the vector programmed in main.c for IP235. */
+static const uint8_t k_ip235_vector = 0x55;
 uint32_t swap32(uint32_t val) {
     return (((val >> 24) & 0x000000FF) | ((val >> 8) & 0x0000FF00)
             | ((val << 8) & 0x00FF0000) | ((val << 24) & 0xFF000000));
@@ -70,8 +75,14 @@ void *interrupt_create_thread() {
     printf("Interrupt init complete\n");
     while (1) {
         InterruptWait(0, NULL);
-        printf("interrupt recived from %d: \n", VmeInterruptSource);
-        //here write ISR logic
+		uint8_t vec = (uint8_t)(IackVector & 0xFFU);
+		printf("interrupt recived from %d, vector=0x%02X\n", VmeInterruptSource, vec);
+
+		/* IP235 interrupt: clear carrier pending and restart the cycle for continuous operation. */
+		if (vec == k_ip235_vector && avme9630_mmap) {
+			avme9630_mmap->AVME9630_regs.IP_ICR = 0x01; /* IP-A Int0 clear (RORA) */
+			IP235_Start(&avme9630_mmap->IP_A_IO);
+		}
     }
 
     return 0;

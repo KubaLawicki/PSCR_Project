@@ -7,6 +7,7 @@
 #include "slave.h"
 #include "ip235.h"
 #include "avme9630.h"
+#include "cio32.h"
 volatile Tsi148_CRG_t* base;
 
 // ======== VME =========
@@ -31,7 +32,7 @@ int main(void) {
 	// Wywo�anie waszych funkcji - powodzenia chopaki :)
 
 	// ======== VME =========
-	//uint32_t atributeToWrite = (ADMODE_A16  | SUP | DBW_16 | TM_SCT | eSSTM_160 | PFS_16 | MRPFD | EN_master);	
+	//uint32_t atributeToWrite = (ADMODE_A16  | SUP | DBW_16 | TM_SCT | eSSTM_160 | PFS_16 | MRPFD | EN_master);
 	uint32_t atributeToWrite = 0; //( EN_BIT);
 	//atributeToWrite &= (~(1<<4));
 	atributeToWrite |= EN_master;
@@ -53,6 +54,9 @@ int main(void) {
 			avme9630_mm_space0->IP_A_ID.ASCII_C,
 			avme9630_mm_space0->IP_A_ID.ACROMAG_ID_CODE,
 			avme9630_mm_space0->IP_A_ID.IP_MODEL_CODE);
+	avme9630_mmap = (avme9630map_t *)m0;
+	CIO32_print_id(&(avme9630_mmap->IP_B_ID));
+	IP235_print_id(&(avme9630_mmap->IP_A_ID));
 	sleep(2);
 	avme9630_mm_space3 = (struct avmeIO_memorymap *) pMasterVME3;
 
@@ -64,6 +68,14 @@ int main(void) {
 			avme9630_mm_space3->IP_A_ID.ACROMAG_ID_CODE,
 			avme9630_mm_space3->IP_A_ID.IP_MODEL_CODE);
 	// ========================
+
+	/*
+	 * Group 4.2: IP235 in slot A.
+	 * Load a sine table into waveform memory for channel 0,
+	 * program cycle-once-with-interrupt mode, then start conversions.
+	 * The interrupt thread (tsi148_interrupts.c) can restart the cycle
+	 * to provide continuous operation in blocks of 2048 samples.
+	 */
 	{
 		const uint16_t n_samples = 2048;
 		const double sine_hz = 1000.0; /* Change to requested frequency */
@@ -88,7 +100,6 @@ int main(void) {
 		IP235_ConfigCycleOnceInterrupt(&avme9630_mmap->IP_A_IO, 0x55, 0);
 		IP235_Start(&avme9630_mmap->IP_A_IO);
 	}
-
 	while (1) {
 		// Wywo�anie waszych funkcji - powodzenia chopaki :)
 	}
