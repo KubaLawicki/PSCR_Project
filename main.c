@@ -44,13 +44,6 @@ int main(void) {
 				0xc0010000, 0x0, (-1) * 0xc0000000, atributeToWrite, 0x10000);
 	printf("System ready for work.\n");
 
-	// sprawdzenie rejestru/adresu Slave
-//	void* pSlaveVME0 =  init_slave(0,0x0, 0xc1000000, 0x0,
-//			0xc1010000, 0x0, (-1) * 0xc1000000, atributeToWrite, 0x10000);
-//	void* pSlaveVME3 =  init_slave(3,0x0, 0xc0000000, 0x0,
-//				0xc0010000, 0x0, (-1) * 0xc0000000, atributeToWrite, 0x10000);
-//	printf("System ready for work.\n");
-
 	avme9630_mm_space0 = (struct avmeIO_memorymap *) pMasterVME0;
 
 	printf("IP MEM ID: %c", avme9630_mm_space0->IP_A_ID.ASCII_I);
@@ -72,9 +65,28 @@ int main(void) {
 			avme9630_mm_space3->IP_A_ID.IP_MODEL_CODE);
 	// ========================
 
+	const uint16_t n_samples = 2048;
+	const double sine_hz = 1000.0; /* Change to requested frequency */
+	const double interval_s = 1.0 / (sine_hz * (double)n_samples);
+	const ip235_timer_cfg_t tcfg = IP235_ComputeTimer(interval_s);
+
+	/* Program interval timer (IP235 only). */
+	IP235_Write8_LSB(&avme9630_mmap->IP_A_IO, IP235_REG_TIMER_PRESCALER_BASE, tcfg.prescaler);
+	IP235_Write16(&avme9630_mmap->IP_A_IO, IP235_REG_CONV_TIMER_BASE, tcfg.conv_timer);
 
 	while (1) {
-		// Wywo�anie waszych funkcji - powodzenia chopaki :)
+		IP235_LoadSine(&avme9630_mmap->IP_A_IO, 0, 0x7FFF, n_samples);
+
+		/* Configure carrier interrupt routing (IP-A Int0). */
+		avme9630_mmap->AVME9630_regs.CBSR &= (uint8_t)~(1U << 3); /* GIE = 0 */
+		avme9630_mmap->AVME9630_regs.ILR = 0x05;                /* VME IRQ level = 5 (IL2..0) */
+		avme9630_mmap->AVME9630_regs.IP_ICR = 0x01;             /* clear IP-A Int0 pending */
+		avme9630_mmap->AVME9630_regs.IP_IER |= 0x01;            /* enable IP-A Int0 */
+		avme9630_mmap->AVME9630_regs.CBSR |= (1U << 3);         /* GIE = 1 */
+
+		/* Configure IP235 for cycle-once then interrupt and start. */
+		IP235_ConfigCycleOnceInterrupt(&avme9630_mmap->IP_A_IO, 0x55, 0);
+		IP235_Start(&avme9630_mmap->IP_A_IO);
 	}
 
 	return 0;
