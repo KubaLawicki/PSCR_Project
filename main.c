@@ -64,17 +64,17 @@ int main(void) {
 			avme9630_mm_space3->IP_A_ID.ACROMAG_ID_CODE,
 			avme9630_mm_space3->IP_A_ID.IP_MODEL_CODE);
 	// ========================
+	{
+		const uint16_t n_samples = 2048;
+		const double sine_hz = 1000.0; /* Change to requested frequency */
+		const double interval_s = 1.0 / (sine_hz * (double)n_samples);
+		const ip235_timer_cfg_t tcfg = IP235_ComputeTimer(interval_s);
 
-	const uint16_t n_samples = 2048;
-	const double sine_hz = 1000.0; /* Change to requested frequency */
-	const double interval_s = 1.0 / (sine_hz * (double)n_samples);
-	const ip235_timer_cfg_t tcfg = IP235_ComputeTimer(interval_s);
+		/* Program interval timer (IP235 only). */
+		IP235_Write8_LSB(&avme9630_mmap->IP_A_IO, IP235_REG_TIMER_PRESCALER_BASE, tcfg.prescaler);
+		IP235_Write16(&avme9630_mmap->IP_A_IO, IP235_REG_CONV_TIMER_BASE, tcfg.conv_timer);
 
-	/* Program interval timer (IP235 only). */
-	IP235_Write8_LSB(&avme9630_mmap->IP_A_IO, IP235_REG_TIMER_PRESCALER_BASE, tcfg.prescaler);
-	IP235_Write16(&avme9630_mmap->IP_A_IO, IP235_REG_CONV_TIMER_BASE, tcfg.conv_timer);
-
-	while (1) {
+		/* Load waveform memory for channel 0 (BTC, bipolar). */
 		IP235_LoadSine(&avme9630_mmap->IP_A_IO, 0, 0x7FFF, n_samples);
 
 		/* Configure carrier interrupt routing (IP-A Int0). */
@@ -87,6 +87,10 @@ int main(void) {
 		/* Configure IP235 for cycle-once then interrupt and start. */
 		IP235_ConfigCycleOnceInterrupt(&avme9630_mmap->IP_A_IO, 0x55, 0);
 		IP235_Start(&avme9630_mmap->IP_A_IO);
+	}
+
+	while (1) {
+		// Wywo�anie waszych funkcji - powodzenia chopaki :)
 	}
 
 	return 0;
