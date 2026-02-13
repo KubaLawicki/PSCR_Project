@@ -12,12 +12,12 @@ int main(void)
 	{
 		return -1; // Blad, wychodzimy
 	}
-	if (Tsi148_Interrupt_Init() != 0)
-	{
-		return -1; // Blad, wychodzimy
+	if (Tsi148_Interrupt_Init() != 0) {
+		return -1; // B��d, wychodzimy
 	}
 	printf("System ready for work.\n");
 
+// Wywo�anie waszych funkcji - powodzenia chopaki :)
 	base->lcsr.OT[1].OTSAL = 0x000000C1;
 	base->lcsr.OT[1].OTSAU = 0x0;
 	base->lcsr.OT[1].OTEAL = 0x000001C1;
@@ -38,7 +38,7 @@ int main(void)
 	CIO32_init(&(avme9630_mmap->IP_B_IO));
 	CIO32_set_config(&(avme9630_mmap->IP_B_IO));
 	 while (1) {
-
+// Wywo�anie waszych funkcji - powodzenia chopaki :)
 	}
 
 	return 0;
