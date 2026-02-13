@@ -1,347 +1,202 @@
+#include "ip235.h"
+
+#include <math.h>
+#include <stdio.h>
+
 /*
- * ip235.c - IP235 16-Bit High Density Analog Output Module Driver
- *
- * Group 4.2: Continuous sine wave generation with interrupt after each cycle.
+ * This project already models AVME9630/IP register layout using the VME/IP "big-endian" byte map:
+ * meaningful LSBs are at odd byte offsets (see cio32_* structs).
+ * To keep consistent, 16-bit accesses are implemented as two 8-bit stores/loads:
+ *   reg_base+0 -> MSB
+ *   reg_base+1 -> LSB
  */
 
-#include "ip235.h"
-#include <stdio.h>
-#include <math.h>
+uint16_t IP235_Read16(ip235_io_raw_t *io, uint16_t reg_base) {
+  uint16_t msb = io->b[reg_base];
+  uint16_t lsb = io->b[reg_base + 1U];
+  return (uint16_t)((msb << 8) | lsb);
+}
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
+inline uint16_t ip235_read16(const volatile ip235_reg16be_t *r)
+{
+  return (uint16_t)((uint16_t)r->msb << 8) | (uint16_t)r->lsb;
+}
+
+inline void ip235_write16(volatile ip235_reg16be_t *r, uint16_t v)
+{
+  r->msb = (uint8_t)(v >> 8);
+  r->lsb = (uint8_t)(v & 0xff);
+}
+
+void IP235_Write16(ip235_io_raw_t *io, uint16_t reg_base, uint16_t value) {
+  io->b[reg_base] = (uint8_t)((value >> 8) & 0xFFU);
+  io->b[reg_base + 1U] = (uint8_t)(value & 0xFFU);
+}
+
+uint8_t IP235_Read8_LSB(ip235_io_raw_t *io, uint16_t reg_base) {
+  return io->b[reg_base + 1U];
+}
+
+void IP235_Write8_LSB(ip235_io_raw_t *io, uint16_t reg_base, uint8_t value) {
+  io->b[reg_base + 1U] = value;
+}
+
+ip235_timer_cfg_t IP235_ComputeTimer(double desired_interval_s) {
+  ip235_timer_cfg_t best;
+  best.prescaler = 0;
+  best.conv_timer = 0;
+  best.achieved_interval_s = 0.0;
+
+  if (desired_interval_s <= 0.0) {
+    return best;
+  }
+
+  /* Interval = (prescaler * conv_timer) / 8MHz */
+  const double clk = 8000000.0;
+  double best_err = 1e99;
+
+  int p;
+  for (p = 53; p <= 255; ++p) {
+    double ideal_t = desired_interval_s * clk / (double)p;
+    if (ideal_t < 1.0 || ideal_t > 65535.0) {
+      continue;
+    }
+    uint32_t t = (uint32_t)llround(ideal_t);
+    if (t < 1U) {
+      t = 1U;
+    }
+    if (t > 65535U) {
+      t = 65535U;
+    }
+    double achieved = ((double)p * (double)t) / clk;
+    double err = fabs(achieved - desired_interval_s);
+    if (err < best_err) {
+      best_err = err;
+      best.prescaler = (uint8_t)p;
+      best.conv_timer = (uint16_t)t;
+      best.achieved_interval_s = achieved;
+      if (best_err == 0.0) {
+        break;
+      }
+    }
+  }
+
+  return best;
+}
+
+static uint16_t sat_u16(int32_t v) {
+  if (v < 0) {
+    return 0;
+  }
+  if (v > 0xFFFF) {
+    return 0xFFFF;
+  }
+  return (uint16_t)v;
+}
+
+#include <math.h>
+#include <stdlib.h>
+
+int IP235_LoadSine(volatile ip235_io_t *io,
+                   uint8_t channel,
+                   uint16_t amplitude,
+                   uint16_t n_samples)
+{
+  if (!io || n_samples == 0) {
+    return -1;
+  }
+
+  uint16_t *buf = (uint16_t *)malloc((size_t)n_samples * sizeof(*buf));
+  if (!buf) {
+    return -1;
+  }
+
+  const double two_pi = 6.2831853071795864769;
+  uint32_t i;
+  for (i = 0; i < (uint32_t)n_samples; ++i) {
+    double s = sin(two_pi * (double)i / (double)n_samples);
+    int32_t code = (int32_t)llround(s * (double)(int32_t)amplitude);
+    int16_t btc = (int16_t)code;
+    buf[i] = (uint16_t)btc;
+  }
+
+  uint16_t ctrl = (uint16_t)(channel & 0x7U);
+  ctrl |= IP235_CTRL_WFM_AUTOINC;
+  ctrl |= IP235_CTRL_EXTTRIG_ALL;
+  ip235_write16(&io->control, ctrl);
+
+  ip235_write16(&io->waveform_mem_addr, 0x0000);
+
+  for (i = 0; i < (uint32_t)n_samples; ++i) {
+    ip235_write16(&io->waveform_mem_data, buf[i]);
+  }
+
+  free(buf);
+  return 0;
+}
+
+
+/* Your existing control bit defines remain unchanged */
+#ifndef IP235_CTRL_EXTTRIG_ALL
+#define IP235_CTRL_EXTTRIG_ALL      0u
+#endif
+#ifndef IP235_CTRL_MODE_WFM_CYCLE_INT
+#define IP235_CTRL_MODE_WFM_CYCLE_INT 0u
 #endif
 
-/* ============================================================================
- * Low-Level Register Access
- *
- * The IP235 uses Big Endian byte ordering:
- * - MSB (D15-D08) at even addresses
- * - LSB (D07-D00) at odd addresses
- *
- * On x86 (Little Endian), we must swap bytes for 16-bit accesses.
- * ============================================================================ */
-
-void ip235_write16(volatile uint8_t *base, uint8_t offset, uint16_t value)
+int IP235_ConfigCycleOnceInterrupt(volatile ip235_io_t *io,
+                                   uint8_t vector,
+                                   uint8_t channel_for_load)
 {
-    /*
-     * Must use a single 16-bit store to generate a D16 bus cycle.
-     * The Waveform Memory Data and Address registers REQUIRE D16
-     * transfers (IP235 datasheet, pages 8-9). Other 16-bit registers
-     * also benefit from atomic D16 access.
-     *
-     * Byte swap for big-endian IP235 on little-endian x86:
-     * x86 stores LSB at even address, MSB at odd address.
-     * VME/IP bus interprets even address as D15-D08 (MSB).
-     * So we swap bytes so the IP235 sees the correct value.
-     */
-    volatile uint16_t *reg = (volatile uint16_t *)(base + offset);
-    *reg = (uint16_t)(((value >> 8) & 0xFF) | ((value & 0xFF) << 8));
+  if (!io) {
+    return -1;
+  }
+
+  /* Interrupt vector is an 8-bit register at 0x21 (LSB-side byte). */
+  io->interrupt_vector = vector;
+
+  /* Control is 16-bit at 0x00-0x01 (MSB at 0x00, LSB at 0x01). */
+  uint16_t ctrl = 0;
+  ctrl |= (uint16_t)(channel_for_load & 0x7U);
+  ctrl |= IP235_CTRL_EXTTRIG_ALL;
+  ctrl |= IP235_CTRL_MODE_WFM_CONTINUOUS;
+
+  ctrl = 0x0510;
+
+  ip235_write16(&io->control, ctrl);
+
+  return 0;
 }
 
-uint16_t ip235_read16(volatile uint8_t *base, uint8_t offset)
+int IP235_Start(volatile ip235_io_t *io)
 {
-    /*
-     * Must use a single 16-bit load to generate a D16 bus cycle.
-     * Byte swap from big-endian IP235 to little-endian x86.
-     */
-    volatile uint16_t *reg = (volatile uint16_t *)(base + offset);
-    uint16_t raw = *reg;
-    return (uint16_t)(((raw >> 8) & 0xFF) | ((raw & 0xFF) << 8));
+  if (!io) {
+    return -1;
+  }
+
+  /* Start Convert is bit0 at 0x0F. */
+  io->start_convert = 0x0100;
+  return 0;
 }
 
-void ip235_write8(volatile uint8_t *base, uint8_t offset, uint8_t value)
+void IP235_print_id(const ip235_id_raw_t *id)
 {
-    base[offset] = value;
-}
+  if (!id) {
+    return;
+  }
 
-uint8_t ip235_read8(volatile uint8_t *base, uint8_t offset)
-{
-    return base[offset];
-}
+  /* Table 3.1: ID bytes live at odd offsets in this mapping */
+  char sig[5];
+  sig[0] = (char)id->b[0x01];
+  sig[1] = (char)id->b[0x03];
+  sig[2] = (char)id->b[0x05];
+  sig[3] = (char)id->b[0x07];
+  sig[4] = '\0';
 
-/* ============================================================================
- * Diagnostics: Print ID Space
- * ============================================================================ */
+  const uint8_t mfg   = id->b[0x09];
+  const uint8_t model = id->b[0x0B];
+  const uint8_t crc   = id->b[0x17];
 
-void ip235_print_id(ip235_id_t *id)
-{
-    printf("IP235 ID Space:\n");
-    printf("  IPAC signature: %c%c%c%c\n",
-           id->ascii_i, id->ascii_p, id->ascii_a, id->ascii_c);
-    printf("  Manufacturer:   0x%02X", id->manufacturer_id);
-    if (id->manufacturer_id == 0xA3) {
-        printf(" (Acromag)");
-    }
-    printf("\n");
-
-    printf("  Model code:     0x%02X", id->model_code);
-    switch (id->model_code) {
-        case 0x12: printf(" (IP235-8)"); break;
-        case 0x13: printf(" (IP235-4)"); break;
-        case 0x18: printf(" (IP230-8)"); break;
-        case 0x19: printf(" (IP230-4)"); break;
-        default:   printf(" (unknown)"); break;
-    }
-    printf("\n");
-
-    printf("  ID PROM bytes:  0x%02X\n", id->id_prom_bytes);
-    printf("  CRC:            0x%02X\n", id->crc);
-}
-
-/* ============================================================================
- * Software Reset
- * ============================================================================ */
-
-void ip235_reset(ip235_io_t *io)
-{
-    ip235_write16((volatile uint8_t *)io, IP235_REG_CONTROL, IP235_CTRL_RESET);
-    /* After reset, control register is cleared to 0 */
-}
-
-/* ============================================================================
- * Timer Configuration
- *
- * Formula from datasheet:
- *   interval_us = (prescaler * conv_timer) / 8
- *   interval_s  = (prescaler * conv_timer) / 8,000,000
- *
- * For a sine wave with n_samples at frequency f:
- *   sample_interval = 1 / (f * n_samples)
- *
- * We need: prescaler * conv_timer = sample_interval * 8,000,000
- *
- * Strategy: Start with max prescaler (255), compute required conv_timer.
- *           If conv_timer > 65535, reduce prescaler and recalculate.
- * ============================================================================ */
-
-ip235_timer_cfg_t ip235_compute_timer(double sine_freq_hz, uint16_t n_samples)
-{
-    ip235_timer_cfg_t cfg;
-    double sample_interval_s;
-    double required_product;
-    uint32_t prescaler;
-    uint32_t conv_timer;
-
-    /* Calculate required sample interval */
-    sample_interval_s = 1.0 / (sine_freq_hz * (double)n_samples);
-
-    /* Required product of prescaler and conv_timer */
-    required_product = sample_interval_s * (double)IP235_TIMER_CLOCK_HZ;
-
-    /* Try to find valid prescaler/conv_timer combination */
-    /* Start with prescaler = 255 and work down to find best fit */
-    for (prescaler = IP235_PRESCALER_MAX; prescaler >= IP235_PRESCALER_MIN; prescaler--) {
-        conv_timer = (uint32_t)(required_product / (double)prescaler + 0.5);
-
-        if (conv_timer >= IP235_CONV_TIMER_MIN && conv_timer <= IP235_CONV_TIMER_MAX) {
-            /* Found valid combination */
-            cfg.prescaler = (uint8_t)prescaler;
-            cfg.conv_timer = (uint16_t)conv_timer;
-            cfg.actual_interval_s = ((double)prescaler * (double)conv_timer) /
-                                    (double)IP235_TIMER_CLOCK_HZ;
-            cfg.actual_freq_hz = 1.0 / (cfg.actual_interval_s * (double)n_samples);
-            return cfg;
-        }
-    }
-
-    /* Fallback: use minimum values (fastest possible rate) */
-    cfg.prescaler = IP235_PRESCALER_MIN;
-    cfg.conv_timer = IP235_CONV_TIMER_MIN;
-    cfg.actual_interval_s = ((double)cfg.prescaler * (double)cfg.conv_timer) /
-                            (double)IP235_TIMER_CLOCK_HZ;
-    cfg.actual_freq_hz = 1.0 / (cfg.actual_interval_s * (double)n_samples);
-
-    printf("WARNING: ip235_compute_timer: Could not achieve %.2f Hz, "
-           "using %.2f Hz instead\n", sine_freq_hz, cfg.actual_freq_hz);
-
-    return cfg;
-}
-
-/* ============================================================================
- * Load Sine Wave into Waveform Memory
- *
- * The IP235 uses Binary Two's Complement (BTC) format:
- *   0x7FFF = +Full Scale (e.g., +9.999695V for +/-10V range)
- *   0x0000 = Midscale (0V for bipolar)
- *   0x8000 = -Full Scale (e.g., -10V)
- *
- * For a sine wave centered at 0V with given amplitude:
- *   value = amplitude * sin(2*pi*i/n_samples)
- *
- * amplitude should be <= 0x7FFF for full scale.
- * ============================================================================ */
-
-int ip235_load_sine(ip235_io_t *io, uint8_t channel, uint16_t amplitude,
-                    uint16_t n_samples)
-{
-    volatile uint8_t *base = (volatile uint8_t *)io;
-    uint16_t ctrl;
-    uint16_t i;
-
-    if (channel > 7) {
-        printf("ERROR: ip235_load_sine: Invalid channel %d\n", channel);
-        return -1;
-    }
-
-    if (n_samples > IP235_WFM_SIZE) {
-        printf("ERROR: ip235_load_sine: n_samples %d exceeds max %d\n",
-               n_samples, IP235_WFM_SIZE);
-        return -1;
-    }
-
-    /* Configure control register:
-     * - Select channel for waveform memory access
-     * - Enable auto-increment
-     * - Mode disabled (we're just loading memory)
-     */
-    ctrl = IP235_CTRL_WFM_CH(channel) | IP235_CTRL_AUTO_INC | IP235_CTRL_MODE_DISABLED;
-    ip235_write16(base, IP235_REG_CONTROL, ctrl);
-
-    /* Set waveform memory starting address to 0 */
-    ip235_write16(base, IP235_REG_WFM_ADDR, 0x0000);
-
-    /* Load sine wave samples */
-    for (i = 0; i < n_samples; i++) {
-        double angle = 2.0 * M_PI * (double)i / (double)n_samples;
-        double sine_val = sin(angle);
-        int32_t sample = (int32_t)(sine_val * (double)amplitude);
-
-        /* Clamp to 16-bit signed range */
-        if (sample > 32767) sample = 32767;
-        if (sample < -32768) sample = -32768;
-
-        /* Write to waveform memory data register (auto-increments address) */
-        ip235_write16(base, IP235_REG_WFM_DATA, (uint16_t)(int16_t)sample);
-    }
-
-    printf("ip235_load_sine: Loaded %d samples for channel %d, amplitude=%d\n",
-           n_samples, channel, amplitude);
-
-    return 0;
-}
-
-/* ============================================================================
- * Start Continuous Mode
- *
- * Continuously cycles through waveform memory at the programmed rate.
- * Timer prescaler and conversion timer must be set before calling this.
- * ============================================================================ */
-
-int ip235_start_continuous(ip235_io_t *io)
-{
-    volatile uint8_t *base = (volatile uint8_t *)io;
-    uint16_t ctrl;
-
-    /* Set control register for continuous mode:
-     * - Channel 0 (can be changed if needed)
-     * - Auto-increment enabled
-     * - All triggers enabled (software, timer, external)
-     * - Continuous cycle mode
-     */
-    ctrl = IP235_CTRL_WFM_CH(0) |
-           IP235_CTRL_AUTO_INC |
-           IP235_CTRL_TRIG_ALL |
-           IP235_CTRL_MODE_WFM_CONT;
-
-    ip235_write16(base, IP235_REG_CONTROL, ctrl);
-
-    /* Start conversion by writing 1 to start convert register */
-    ip235_write8(base, IP235_REG_START_CONVERT, 0x01);
-
-    printf("ip235_start_continuous: Started continuous waveform output\n");
-
-    return 0;
-}
-
-/* ============================================================================
- * Start Cycle-Once with Interrupt Mode
- *
- * Cycles through waveform memory once, then generates an interrupt.
- * The interrupt handler can restart the cycle for pseudo-continuous operation
- * with interrupt notification after each 2048-sample block.
- * ============================================================================ */
-
-int ip235_start_cycle_once_interrupt(ip235_io_t *io, uint8_t vector)
-{
-    volatile uint8_t *base = (volatile uint8_t *)io;
-    uint16_t ctrl;
-
-    /* Set interrupt vector */
-    ip235_write8(base, IP235_REG_INT_VECTOR, vector);
-
-    /* Set control register for cycle-once-with-interrupt mode:
-     * - Channel 0
-     * - Auto-increment enabled
-     * - All triggers enabled
-     * - Cycle once then interrupt mode
-     */
-    ctrl = IP235_CTRL_WFM_CH(0) |
-           IP235_CTRL_AUTO_INC |
-           IP235_CTRL_TRIG_ALL |
-           IP235_CTRL_MODE_WFM_ONCE_INT;
-
-    ip235_write16(base, IP235_REG_CONTROL, ctrl);
-
-    /* Start conversion */
-    ip235_write8(base, IP235_REG_START_CONVERT, 0x01);
-
-    printf("ip235_start_cycle_once_interrupt: Started with vector 0x%02X\n", vector);
-
-    return 0;
-}
-
-/* ============================================================================
- * Restart Cycle-Once with Interrupt Mode (for interrupt handler use)
- *
- * Lightweight version of ip235_start_cycle_once_interrupt() without
- * re-writing the interrupt vector (unchanged between cycles) and
- * without printf (called from interrupt context).
- * ============================================================================ */
-
-void ip235_restart_cycle_once_interrupt(ip235_io_t *io)
-{
-    volatile uint8_t *base = (volatile uint8_t *)io;
-    uint16_t ctrl;
-
-    ctrl = IP235_CTRL_WFM_CH(0) |
-           IP235_CTRL_TRIG_ALL |
-           IP235_CTRL_MODE_WFM_ONCE_INT;
-
-    ip235_write16(base, IP235_REG_CONTROL, ctrl);
-    ip235_write8(base, IP235_REG_START_CONVERT, 0x01);
-}
-
-/* ============================================================================
- * Stop Conversion
- * ============================================================================ */
-
-void ip235_stop(ip235_io_t *io)
-{
-    volatile uint8_t *base = (volatile uint8_t *)io;
-
-    /* Set mode to disabled */
-    ip235_write16(base, IP235_REG_CONTROL, IP235_CTRL_MODE_DISABLED);
-
-    printf("ip235_stop: Stopped waveform output\n");
-}
-
-/* ============================================================================
- * Write to DAC Register (Single Conversion Mode)
- *
- * For direct DAC output without using waveform memory.
- * ============================================================================ */
-
-void ip235_write_dac(ip235_io_t *io, uint8_t channel, uint16_t value)
-{
-    volatile uint8_t *base = (volatile uint8_t *)io;
-    uint8_t offset;
-
-    if (channel > 7) {
-        printf("ERROR: ip235_write_dac: Invalid channel %d\n", channel);
-        return;
-    }
-
-    offset = IP235_REG_DAC_CH0 + (channel * 2);
-    ip235_write16(base, offset, value);
+  printf("IP235 ID signature: %s, mfg=0x%02X, model=0x%02X, crc=0x%02X\n",
+         sig, mfg, model, crc);
 }

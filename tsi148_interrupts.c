@@ -5,8 +5,8 @@
  *      Author: Student
  */
 #include "tsi148_interrupts.h"
-#include "ip235.h"
 #include "avme9630.h"
+#include "ip235.h"
 // Macros with bit operations
 #define BIT1 (1<<1)
 #define BIT2 (1<<2)
@@ -26,6 +26,9 @@ struct sigevent event;
 int interrupt_id;
 volatile uint32_t IackVector = 0; // vectors from VME interrupt
 volatile uint32_t VmeInterruptSource = 0; // Which Vme IRQ line (1-7)
+
+/* Must match the vector programmed in main.c for IP235. */
+static const uint8_t k_ip235_vector = 0x55;
 uint32_t swap32(uint32_t val) {
     return (((val >> 24) & 0x000000FF) | ((val >> 8) & 0x0000FF00)
             | ((val << 8) & 0x00FF0000) | ((val << 24) & 0xFF000000));
@@ -72,33 +75,14 @@ void *interrupt_create_thread() {
     printf("Interrupt init complete\n");
     while (1) {
         InterruptWait(0, NULL);
+		uint8_t vec = (uint8_t)(IackVector & 0xFFU);
+		printf("interrupt recived from %d, vector=0x%02X\n", VmeInterruptSource, vec);
 
-        /*
-         * IP235 cycle-once-interrupt handler.
-         * Per datasheet (page 12-13), the servicing sequence is:
-         *   1. Disable the IP interrupt at the carrier
-         *   2. Service the interrupt (restart the cycle)
-         *   3. Clear the IP interrupt at the carrier
-         *   4. Re-enable the IP interrupt at the carrier
-         *
-         * The IACK read in the ISR already released the IP235's
-         * INTREQ0* (ROAK), but the carrier still needs servicing.
-         */
-        if (IackVector == IP235_INT_VECTOR) {
-            /* 1. Disable IP-A Int0 */
-            avme9630_mmap->AVME9630_regs.IP_IER &= ~AVME9630_IP_A_INT0;
-
-            /* 2. Restart the waveform cycle */
-            ip235_restart_cycle_once_interrupt(&avme9630_mmap->IP_A_IO);
-
-            /* 3. Clear IP-A Int0 pending */
-            avme9630_mmap->AVME9630_regs.IP_ICR = AVME9630_IP_A_INT0;
-
-            /* 4. Re-enable IP-A Int0 */
-            avme9630_mmap->AVME9630_regs.IP_IER |= AVME9630_IP_A_INT0;
-        }
-
-        InterruptUnmask(IRQLine, interrupt_id);
+		/* IP235 interrupt: clear carrier pending and restart the cycle for continuous operation. */
+		if (vec == k_ip235_vector && avme9630_mmap) {
+			avme9630_mmap->AVME9630_regs.IP_ICR = 0x01; /* IP-A Int0 clear (RORA) */
+			IP235_Start(&avme9630_mmap->IP_A_IO);
+		}
     }
 
     return 0;
