@@ -37,8 +37,9 @@ int main(void)
 	printf("IPa: %d, avme: %d, io: %d, id: %d\n", sizeof(avme9630_mmap->temp), sizeof(avme9630_mmap->AVME9630_regs), sizeof(avme9630_mmap->IP_B_IO), sizeof(avme9630_mmap->IP_B_ID));
 	CIO32_init(&(avme9630_mmap->IP_B_IO));
 	CIO32_set_config(&(avme9630_mmap->IP_B_IO));
-	// while (1) {
-	//  Wywolanie funkcji
-	//}
+	 while (1) {
+
+	}
+
 	return 0;
 }
